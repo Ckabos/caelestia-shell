@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Resume el uso de Claude Code a partir de las transcripciones locales.
+
+Adaptado del plugin omarchy.agents de Ryoku. El original leía
+~/.cache/claude-usage.json, un archivo que en este equipo no existe y que no
+genera nada dentro de Ryoku: su colector sólo lo reformateaba.
+
+Aquí la fuente son las transcripciones de ~/.claude/projects/*/*.jsonl, que
+llevan el uso por mensaje con fecha y modelo y están siempre al día. Se
+descartó ~/.claude/stats-cache.json porque es un caché que Claude Code sólo
+recalcula de vez en cuando (aquí llevaba casi tres meses parado).
+
+IMPORTANTE: sólo se emiten agregados. Las rutas de los proyectos llevan
+nombres de clientes y no salen de aquí.
+
+Uso: caelestia-agent-usage [--days N]
+"""
+import json
+import os
+import sys
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+days = 30
+if "--days" in sys.argv:
+    try:
+        days = max(1, int(sys.argv[sys.argv.index("--days") + 1]))
+    except (IndexError, ValueError):
+        pass
+
+root = Path.home() / ".claude" / "projects"
+cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+cutoff_ts = cutoff.timestamp()
+
+per_day = defaultdict(lambda: {"messages": 0, "tokens": 0})
+per_model = defaultdict(lambda: {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0, "messages": 0})
+sessions = set()
+
+if root.is_dir():
+    for path in root.glob("*/*.jsonl"):
+        try:
+            if path.stat().st_mtime < cutoff_ts:
+                continue
+        except OSError:
+            continue
+        try:
+            with path.open("r", encoding="utf-8", errors="replace") as fh:
+                for line in fh:
+                    # Filtro barato antes de pagar un json.loads por línea:
+                    # la mayoría de registros no llevan uso.
+                    if '"usage"' not in line:
+                        continue
+                    try:
+                        rec = json.loads(line)
+                    except ValueError:
+                        continue
+                    msg = rec.get("message") or {}
+                    usage = msg.get("usage")
+                    if not isinstance(usage, dict):
+                        continue
+                    stamp = str(rec.get("timestamp") or "")[:10]
+                    if not stamp or stamp < cutoff.strftime("%Y-%m-%d"):
+                        continue
+
+                    model = str(msg.get("model") or "desconocido")
+                    # "<synthetic>" son mensajes que genera el propio cliente
+                    # (errores, avisos); no son uso de modelo.
+                    if model.startswith("<"):
+                        continue
+                    inp = int(usage.get("input_tokens") or 0)
+                    out = int(usage.get("output_tokens") or 0)
+                    cr = int(usage.get("cache_read_input_tokens") or 0)
+                    cw = int(usage.get("cache_creation_input_tokens") or 0)
+
+                    day = per_day[stamp]
+                    day["messages"] += 1
+                    day["tokens"] += inp + out + cr + cw
+
+                    m = per_model[model]
+                    m["input"] += inp
+                    m["output"] += out
+                    m["cacheRead"] += cr
+                    m["cacheWrite"] += cw
+                    m["messages"] += 1
+
+                    sid = rec.get("sessionId")
+                    if sid:
+                        sessions.add(sid)
+        except OSError:
+            continue
+
+today = datetime.now().strftime("%Y-%m-%d")
+recent = [{"date": d, "messages": v["messages"], "tokens": v["tokens"]}
+          for d, v in sorted(per_day.items())]
+
+record = {
+    "schemaVersion": 1,
+    "id": "claude",
+    "name": "Claude Code",
+    "updatedAt": datetime.now(timezone.utc).isoformat(),
+    "windowDays": days,
+    "todayMessages": per_day.get(today, {}).get("messages", 0),
+    "todayTokens": per_day.get(today, {}).get("tokens", 0),
+    "totalMessages": sum(v["messages"] for v in per_day.values()),
+    "totalTokens": sum(v["tokens"] for v in per_day.values()),
+    "sessions": len(sessions),
+    "activeDays": sum(1 for v in per_day.values() if v["messages"] > 0),
+    "recentDays": recent,
+    "models": [{"model": k, **v} for k, v in sorted(per_model.items(), key=lambda kv: -kv[1]["output"])],
+    # El plugin original dibujaba medidores de cupo 5h y 7d. Esos porcentajes
+    # vienen de las cabeceras de la API y Claude Code no los guarda en disco,
+    # así que aquí no hay forma de calcularlos y la lista va vacía a propósito.
+    "limits": [],
+}
+
+json.dump(record, sys.stdout, separators=(",", ":"))
+sys.stdout.write("\n")
