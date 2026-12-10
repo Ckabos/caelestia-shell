@@ -55,7 +55,7 @@ ok "plugin instalado"
 # así que sin esto los paneles abren pero no hacen nada.
 info "Instalando scripts auxiliares"
 mkdir -p "$HOME/.local/bin"
-for s in caelestia-reminder caelestia-network-speedtest caelestia-disk-speedtest caelestia-network-status caelestia-network-qr caelestia-network-password caelestia-agent-usage; do
+for s in caelestia-reminder caelestia-network-speedtest caelestia-disk-speedtest caelestia-network-status caelestia-network-qr caelestia-network-password caelestia-agent-usage caelestia-dropbox-status; do
   install -m755 "$SHELL_DIR/scripts/$s" "$HOME/.local/bin/$s" || warn "no se pudo instalar $s"
 done
 ok "scripts instalados"

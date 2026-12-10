@@ -21,6 +21,7 @@ PersistentProperties {
     property bool wifiqr
     property bool agents
     property bool tailscale
+    property bool dropbox
 
     // Dashboard state
     property int dashboardTab
