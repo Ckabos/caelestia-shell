@@ -257,16 +257,19 @@ StyledWindow {
             // alto y el margen iba por la izquierda; con la barra arriba se mueve
             // a lo ancho, así que el margen va hacia arriba. Dejarlo en el ancho
             // sólo añadía una franja vacía a la izquierda del contenido.
-            property real extraHeight: panels.popouts.isDetached ? 0 : 0.2
+            // El margen se mide sobre el ALTO DEL ENVOLTORIO, no sobre el del
+            // contenido: el del contenido no encoge nunca, así que el fondo se
+            // quedaba pintado después de cerrarse el popout. El del envoltorio
+            // sí se anima hasta cero.
+            readonly property real extra: panels.popouts.isDetached ? 0 : panels.popoutsWrapper.height * 0.2
 
             panel: panels.popoutsWrapper
             deformAmount: panels.popouts.isDetached ? 0.05 : panels.popouts.hasCurrent ? 0.15 : 0.1
-            y: panels.popoutsWrapper.y + panels.popouts.y + bar.implicitHeight - panels.popouts.height * extraHeight
-            implicitHeight: panels.popouts.height * (1 + extraHeight)
+            // El margen crece hacia la barra de la que cuelga el popout: hacia
+            // arriba si viene de la de arriba, hacia abajo si viene de la otra.
+            y: panels.popoutsWrapper.y + bar.implicitHeight - (panels.popouts.edge === "bottom" ? 0 : extra)
+            implicitHeight: panels.popoutsWrapper.height + extra
 
-            Behavior on extraHeight {
-                Anim {}
-            }
         }
     }
 

@@ -12,7 +12,12 @@ Item {
     required property real borderThickness
 
     readonly property alias content: content
-    property real offsetScale: y > 0 || content.hasCurrent ? 0 : 1
+    // Abierto cuando hay un popout activo o cuando está desacoplado. Antes se
+    // miraba "y > 0", que servía como señal de desacople mientras los popouts
+    // nacían siempre en y=0; los de la barra de abajo se anclan al borde
+    // inferior, así que su y siempre es > 0 y nunca llegaban a cerrarse: su
+    // fondo se quedaba pintado en pantalla.
+    property real offsetScale: content.isDetached || content.hasCurrent ? 0 : 1
 
     visible: width > 0 && height > 0
     clip: true
