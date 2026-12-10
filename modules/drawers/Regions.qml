@@ -9,6 +9,7 @@ Region {
     id: root
 
     required property Bar.BarWrapper bar
+    required property Bar.BarWrapper bottomBar
     required property Panels panels
     required property var win
 
@@ -18,7 +19,7 @@ Region {
     x: clampedThickness + win.dragMaskPadding
     y: bar.clampedHeight + win.dragMaskPadding
     width: win.width - clampedThickness * 2 - win.dragMaskPadding * 2
-    height: win.height - bar.clampedHeight - clampedThickness - win.dragMaskPadding * 2
+    height: win.height - bar.clampedHeight - bottomBar.clampedHeight - win.dragMaskPadding * 2
     intersection: Intersection.Xor
 
     R {

@@ -29,6 +29,7 @@ Item {
     required property ShellScreen screen
     required property ScreenState screenState
     required property Bar.BarWrapper bar
+    required property Bar.BarWrapper bottomBar
     required property real borderThickness
 
     readonly property alias osd: osd
@@ -58,6 +59,7 @@ Item {
     anchors.fill: parent
     anchors.margins: borderThickness
     anchors.topMargin: bar.implicitHeight
+    anchors.bottomMargin: bottomBar.implicitHeight
 
     Item {
         id: osdWrapper

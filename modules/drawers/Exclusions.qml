@@ -11,6 +11,7 @@ Scope {
 
     required property ShellScreen screen
     required property Bar.BarWrapper bar
+    required property Bar.BarWrapper bottomBar
 
     ExclusionZone {
         anchors.left: true
@@ -27,6 +28,7 @@ Scope {
 
     ExclusionZone {
         anchors.bottom: true
+        exclusiveZone: root.bottomBar.exclusiveZone
     }
 
     component ExclusionZone: StyledWindow {

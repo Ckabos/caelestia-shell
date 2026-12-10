@@ -48,10 +48,6 @@
             },
             {
                 "enabled": true,
-                "id": "nowPlaying"
-            },
-            {
-                "enabled": true,
                 "id": "weather"
             },
             {
@@ -85,10 +81,6 @@
             {
                 "enabled": true,
                 "id": "clock"
-            },
-            {
-                "enabled": true,
-                "id": "statusIcons"
             },
             {
                 "enabled": true,

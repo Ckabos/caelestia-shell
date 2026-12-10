@@ -18,6 +18,7 @@ StyledWindow {
     id: root
 
     readonly property alias bar: bar
+    readonly property alias bottomBar: bottomBar
     readonly property alias interactionWrapper: interactions
 
     readonly property ScreenState screenState: ShellState.forScreen(screen)
@@ -109,6 +110,7 @@ StyledWindow {
         id: regions
 
         bar: bar
+        bottomBar: bottomBar
         panels: panels
         win: root
     }
@@ -282,6 +284,7 @@ StyledWindow {
             screen: root.screen
             screenState: root.screenState
             bar: bar
+            bottomBar: bottomBar
             borderThickness: root.borderThickness
 
             utilities.horizontalStretch: (sidebarBg.rawDeformMatrix.m11 - 1) / 2 + 1
@@ -311,6 +314,37 @@ StyledWindow {
             popouts.transform: Matrix4x4 {
                 matrix: popoutBg.deformMatrix
             }
+        }
+
+        // Barra de abajo: reproducción e iconos de estado, centrados. Comparte
+        // todo con la de arriba salvo la lista de entradas y el borde al que
+        // se ancla. Los espaciadores a los lados son lo que la centra.
+        BarWrapper {
+            id: bottomBar
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+
+            entryList: [
+                {
+                    id: "spacer"
+                },
+                {
+                    id: "nowPlaying"
+                },
+                {
+                    id: "statusIcons"
+                },
+                {
+                    id: "spacer"
+                }
+            ]
+
+            screen: root.screen
+            screenState: root.screenState
+            popouts: panels.popoutsWrapper.content
+            fullscreen: root.hasFullscreen
         }
 
         BarWrapper {

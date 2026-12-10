@@ -15,6 +15,8 @@ Item {
     required property BarPopouts.Wrapper popouts
     required property bool fullscreen
 
+    property var entryList: null
+
     readonly property bool disabled: Strings.testRegexList(Config.bar.excludedScreens, screen.name)
 
     readonly property int clampedHeight: Math.max(Config.border.minThickness, implicitHeight)
@@ -83,6 +85,7 @@ Item {
 
         sourceComponent: Bar {
             height: root.contentHeight
+            entryList: root.entryList
             screen: root.screen
             screenState: root.screenState
             popouts: root.popouts

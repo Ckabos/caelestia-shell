@@ -17,6 +17,10 @@ RowLayout {
     required property ScreenState screenState
     required property BarPopouts.Wrapper popouts
     required property bool fullscreen
+
+    // La barra de abajo pasa su propia lista; la de arriba usa la de
+    // shell.json, que es la que el usuario edita.
+    property var entryList: null
     readonly property int hPadding: Tokens.padding.large
 
     function closeTray(): void {
@@ -110,7 +114,7 @@ RowLayout {
         id: repeater
 
         model: ScriptModel {
-            values: root.Config.bar.entries.values.filter(e => e.enabled)
+            values: root.entryList ?? root.Config.bar.entries.values.filter(e => e.enabled)
         }
 
         DelegateChooser {
@@ -119,7 +123,10 @@ RowLayout {
             DelegateChoice {
                 roleValue: "spacer"
                 delegate: EntryWrapper {
-                    Layout.fillHeight: true
+                    // Barra horizontal: lo que reparte el hueco es el ancho.
+                    // Con fillHeight (lo correcto en la barra vertical de
+                    // upstream) el espaciador no empujaba nada.
+                    Layout.fillWidth: true
                 }
             }
             DelegateChoice {
