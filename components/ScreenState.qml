@@ -11,6 +11,10 @@ PersistentProperties {
     property bool dashboard
     property bool utilities
     property bool sidebar
+    // Añadido local: generador de reverse shells. El IpcHandler de "drawers"
+    // descubre los drawers iterando las propiedades bool de aquí, así que con
+    // declararla ya responde a `drawers toggle revshells`.
+    property bool revshells
 
     // Dashboard state
     property int dashboardTab
