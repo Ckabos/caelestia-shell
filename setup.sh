@@ -58,6 +58,9 @@ mkdir -p "$HOME/.local/bin"
 for s in caelestia-reminder caelestia-network-speedtest caelestia-disk-speedtest caelestia-network-status caelestia-network-qr caelestia-network-password caelestia-agent-usage caelestia-dropbox-status caelestia-worldclock; do
   install -m755 "$SHELL_DIR/scripts/$s" "$HOME/.local/bin/$s" || warn "no se pudo instalar $s"
 done
+install -Dm644 "$SHELL_DIR/assets/emojis.json" \
+  "${XDG_DATA_HOME:-$HOME/.local/share}/caelestia/emojis.json" \
+  || warn "no se pudo instalar el catálogo de emojis"
 install -Dm644 "$SHELL_DIR/assets/worldclock-cities.json" \
   "${XDG_DATA_HOME:-$HOME/.local/share}/caelestia/worldclock-cities.json" \
   || warn "no se pudo instalar el catálogo de ciudades"

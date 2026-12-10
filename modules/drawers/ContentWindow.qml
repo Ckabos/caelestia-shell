@@ -64,7 +64,15 @@ StyledWindow {
     name: "drawers"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: (fsTransitionProg > 0 && contentItem.Config.general.showOverFullscreen) || (specialWs && hasFullscreenOnNormalWs) ? WlrLayer.Overlay : WlrLayer.Top
-    WlrLayershell.keyboardFocus: screenState.launcher || screenState.session ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    // Los paneles que se manejan con el teclado tienen que pedir el foco; sin
+    // esto las teclas siguen yendo a la ventana de debajo (escribir los
+    // minutos de un recordatorio acababa en la terminal que hubiera detrás).
+    readonly property bool wantsKeyboard: {
+        const s = screenState;
+        return s.launcher || s.session || s.emojis || s.reminders || s.tailscale || s.revshells;
+    }
+
+    WlrLayershell.keyboardFocus: wantsKeyboard ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     mask: hasFullscreen ? emptyRegion : regions
 
@@ -113,6 +121,10 @@ StyledWindow {
             const conf = root.contentItem.Config;
             if ((s.launcher && conf.launcher.enabled) || (s.session && conf.session.enabled) || (s.sidebar && conf.sidebar.enabled))
                 return true;
+            // Los paneles propios que se manejan con el teclado: sin captar el
+            // foco, el compositor deja las teclas en la ventana de debajo.
+            if (root.wantsKeyboard)
+                return true;
             if (!conf.dashboard.showOnHover && s.dashboard && conf.dashboard.enabled)
                 return true;
             if (panels.popouts.currentName.startsWith("traymenu") && (panels.popouts.current as StackView)?.depth > 1)
@@ -125,6 +137,10 @@ StyledWindow {
             root.screenState.session = false;
             root.screenState.sidebar = false;
             root.screenState.dashboard = false;
+            root.screenState.emojis = false;
+            root.screenState.reminders = false;
+            root.screenState.tailscale = false;
+            root.screenState.revshells = false;
             panels.popouts.hasCurrent = false;
             bar.closeTray();
         }

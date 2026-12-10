@@ -23,6 +23,7 @@ PersistentProperties {
     property bool tailscale
     property bool dropbox
     property bool worldclock
+    property bool emojis
 
     // Dashboard state
     property int dashboardTab
