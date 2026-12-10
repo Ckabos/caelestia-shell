@@ -186,7 +186,10 @@ StyledWindow {
             borderLeft: root.borderThickness - anchors.margins - root.sdfBorderOffset
             borderRight: root.borderThickness - anchors.margins - root.sdfBorderOffset
             borderTop: bar.implicitHeight - anchors.margins - root.sdfBorderOffset
-            borderBottom: root.borderThickness - anchors.margins - root.sdfBorderOffset
+            // La barra de abajo ocupa su propio alto: si el borde se dibuja
+            // sólo con el grosor normal, queda una franja sin pintar donde
+            // debería estar su fondo.
+            borderBottom: bottomBar.implicitHeight - anchors.margins - root.sdfBorderOffset
         }
 
         PanelBg {
