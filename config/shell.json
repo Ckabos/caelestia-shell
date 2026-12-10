@@ -149,7 +149,8 @@
             "showBattery": true,
             "showCpu": true
         },
-        "showClockSeconds": false
+        "showClockSeconds": false,
+        "showOnHover": false
     },
     "general": {
         "apps": {
