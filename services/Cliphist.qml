@@ -1,0 +1,237 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Historial del portapapeles (cliphist) + bóveda de fijadores.
+//
+// La bóveda es lo que diferencia esto de un gestor normal: guarda payloads de
+// uso frecuente (webshells, reverse shells, LFI, PTY...) con un alias, fuera
+// del historial rotatorio de cliphist, en un JSON propio.
+Singleton {
+    id: root
+
+    // ── Historial ───────────────────────────────────────────────────────────
+    // Cada entrada: { id: string, preview: string, isImage: bool }
+    readonly property list<var> entries: []
+    property bool loading: false
+
+    // ── Bóveda de fijadores ─────────────────────────────────────────────────
+    // Cada fijador: { label: string, content: string }
+    readonly property list<var> pinned: []
+
+    // ── Búsqueda ────────────────────────────────────────────────────────────
+    property string query: ""
+
+    readonly property list<var> filteredEntries: {
+        const q = query.trim().toLowerCase();
+        if (q === "")
+            return entries;
+        return entries.filter(e => e.preview.toLowerCase().includes(q));
+    }
+
+    readonly property list<var> filteredPinned: {
+        const q = query.trim().toLowerCase();
+        if (q === "")
+            return pinned;
+        return pinned.filter(p => p.label.toLowerCase().includes(q) || p.content.toLowerCase().includes(q));
+    }
+
+    // Tope de la vista previa de cada entrada.
+    //
+    // NO quitar: en OkPanel, una sola entrada grande (un script de 1.8 MB /
+    // 25.000 líneas copiado de golpe) metida entera en un label con wrap
+    // mandaba el bucle principal al 100% de CPU y dejaba la barra sin
+    // dibujarse. Esto es una lista: la entrada se usa copiándola por su id, de
+    // modo que aquí sólo hace falta reconocerla de un vistazo.
+    readonly property int previewMaxChars: 2000
+
+    readonly property string pinFile: `${Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share"}/caelestia/pinned-clipboard.json`
+
+    signal copied(string what)
+    signal failed(string reason)
+
+    function refresh(): void {
+        if (listProc.running)
+            return;
+        root.loading = true;
+        listProc.running = true;
+    }
+
+    // Copia la entrada al portapapeles por su id (cliphist decode | wl-copy).
+    // Nunca se pasa el contenido como argumento: puede ser binario o enorme.
+    function copyEntry(id: string): void {
+        copyProc.exec(["sh", "-c", `cliphist decode ${id} | wl-copy`]);
+        root.copied("entrada");
+    }
+
+    function deleteEntry(id: string): void {
+        delProc.exec(["sh", "-c", `cliphist list | grep -m1 '^${id}\\s' | cliphist delete`]);
+        refreshTimer.restart();
+    }
+
+    function wipe(): void {
+        delProc.exec(["cliphist", "wipe"]);
+        refreshTimer.restart();
+    }
+
+    // Encoders: útiles para payloads (base64 para bypass, url para query params).
+    function copyEncoded(id: string, kind: string): void {
+        const enc = kind === "base64" ? "base64 -w0" : "jq -sRr @uri";
+        copyProc.exec(["sh", "-c", `cliphist decode ${id} | ${enc} | wl-copy`]);
+        root.copied(kind);
+    }
+
+    function copyText(text: string): void {
+        copyTextProc.stdinText = text;
+        copyTextProc.running = true;
+        root.copied("fijador");
+    }
+
+    // ── Bóveda ──────────────────────────────────────────────────────────────
+
+    function pinEntry(id: string, label: string): void {
+        // Se resuelve el contenido real antes de guardarlo: la preview que
+        // muestra cliphist viene truncada y escapada.
+        pinResolveProc.pendingLabel = label;
+        pinResolveProc.exec(["cliphist", "decode", id]);
+    }
+
+    function addPin(label: string, content: string): void {
+        const next = pinned.slice();
+        next.push({
+            label: label,
+            content: content
+        });
+        root.pinned = next;
+        savePins();
+    }
+
+    function removePin(index: int): void {
+        if (index < 0 || index >= pinned.length)
+            return;
+        const next = pinned.slice();
+        next.splice(index, 1);
+        root.pinned = next;
+        savePins();
+    }
+
+    function savePins(): void {
+        pinFileView.setText(JSON.stringify(root.pinned, null, 2));
+    }
+
+    Component.onCompleted: refresh()
+
+    // cliphist list devuelve "<id>\t<preview>". Se corta la preview en el pipe
+    // para que el texto grande ni siquiera llegue al shell.
+    Process {
+        id: listProc
+
+        command: ["sh", "-c", `cliphist list | cut -c 1-${root.previewMaxChars}`]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const out = [];
+                for (const line of text.split("\n")) {
+                    if (line.trim() === "")
+                        continue;
+                    const tab = line.indexOf("\t");
+                    if (tab < 0)
+                        continue;
+                    const id = line.slice(0, tab);
+                    const preview = line.slice(tab + 1);
+                    out.push({
+                        id: id,
+                        preview: preview,
+                        // cliphist marca los binarios así: "[[ binary data ... png ... ]]"
+                        isImage: /\[\[\s*binary data .*(png|jpe?g|gif|bmp|webp)/i.test(preview)
+                    });
+                }
+                root.entries = out;
+                root.loading = false;
+            }
+        }
+
+        onExited: code => {
+            root.loading = false;
+            if (code !== 0)
+                root.failed("cliphist list falló");
+        }
+    }
+
+    Process {
+        id: copyProc
+    }
+
+    Process {
+        id: delProc
+    }
+
+    Process {
+        id: copyTextProc
+
+        property string stdinText: ""
+
+        command: ["wl-copy"]
+        stdinEnabled: true
+        onStarted: {
+            write(stdinText);
+            stdinEnabled = false;
+        }
+    }
+
+    // Resuelve el contenido completo de una entrada para fijarla.
+    Process {
+        id: pinResolveProc
+
+        property string pendingLabel: ""
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text.length > 0)
+                    root.addPin(pinResolveProc.pendingLabel, text);
+                else
+                    root.failed("no se pudo leer la entrada");
+            }
+        }
+    }
+
+    // Debounce: borrar dispara varios cambios seguidos en el db.
+    Timer {
+        id: refreshTimer
+
+        interval: 150
+        onTriggered: root.refresh()
+    }
+
+    // El db de cliphist cambia cada vez que se copia algo.
+    FileView {
+        path: `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/cliphist/db`
+        watchChanges: true
+        onFileChanged: refreshTimer.restart()
+    }
+
+    FileView {
+        id: pinFileView
+
+        path: root.pinFile
+        watchChanges: true
+        printErrors: false
+
+        onLoaded: {
+            try {
+                const parsed = JSON.parse(text());
+                if (Array.isArray(parsed))
+                    root.pinned = parsed;
+            } catch (e) {
+                root.failed("bóveda ilegible, se ignora");
+            }
+        }
+        onLoadFailed: err => {
+            // Aún no existe: se crea al fijar el primero.
+            root.pinned = [];
+        }
+    }
+}
