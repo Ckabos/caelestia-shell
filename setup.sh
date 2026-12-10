@@ -24,7 +24,17 @@ SHELL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/caelestia"
   # ni siquiera arranca (module "Caelestia.Config" is not installed).
   sudo pacman -S --needed --noconfirm \
     libqalculate ddcutil aubio fish \
-    || die "falló la instalación de dependencias"
+    || die "falló la instalación de dependencias de repos"
+
+  # Del AUR. qt6-m3shapes-git es OBLIGATORIA: media docena de módulos hacen
+  # "import M3Shapes" y sin ella el shell no carga (Type ... unavailable).
+  # quickshell-git lo pide el upstream, pero el 'quickshell' de los repos
+  # sirve igual; se intenta y si falla no se aborta.
+  command -v yay >/dev/null || die "hace falta yay para las dependencias del AUR"
+  yay -S --needed --noconfirm qt6-m3shapes-git caelestia-cli \
+    || die "falló la instalación de dependencias del AUR"
+  yay -S --needed --noconfirm ttf-cascadia-code-nerd ttf-rubik-vf \
+    || warn "no se pudieron instalar las fuentes (solo afecta la estética)"
   ok "dependencias listas"
 }
 
