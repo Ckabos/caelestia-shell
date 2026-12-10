@@ -16,7 +16,8 @@ Item {
     readonly property bool shouldBeActive: screenState.launcher && Config.launcher.enabled
 
     readonly property real maxHeight: {
-        let max = screen.height - Config.border.thickness * 2 + Tokens.padding.extraLarge;
+        // La barra ocupa el borde superior, así que no cuenta como espacio libre.
+        let max = screen.height - panels.bar.implicitHeight - Config.border.thickness * 2 + Tokens.padding.extraLarge;
         if (screenState.dashboard)
             max -= panels.dashboard.nonAnimHeight;
         return max;
@@ -50,7 +51,8 @@ Item {
         id: content
 
         anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
 
         active: root.shouldBeActive || root.visible
 

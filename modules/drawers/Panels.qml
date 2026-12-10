@@ -106,7 +106,8 @@ Item {
         panels: root
 
         anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
     }
 
     RevShellsPanel.Wrapper {

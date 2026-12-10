@@ -47,6 +47,11 @@ CustomMouseArea {
         return y < Math.max(Config.border.minThickness, bar.implicitHeight + panelHeight) && withinPanelWidth(panel, x, y);
     }
 
+    function keepDashboardIfPointerLeftBehind(): void {
+        if (screenState.dashboard && !dashboardShortcutActive && !inBottomPanel(panels.dashboard, mouseX, mouseY))
+            dashboardShortcutActive = true;
+    }
+
     function inBottomPanel(panel: Item, x: real, y: real, isCorner = false): bool {
         const panelHeight = panel.height * (1 - (panel.offsetScale ?? 0)); // qmllint disable missing-property
         return y > height - Math.max(Config.border.minThickness, Config.border.thickness + panelHeight) - (isCorner ? Config.border.rounding : 0) && withinPanelWidth(panel, x, y);
@@ -326,5 +331,22 @@ CustomMouseArea {
         }
 
         target: root.screenState
+    }
+
+    // Al cambiar de pestaña el dashboard cambia de tamaño. Si encoge por debajo
+    // del puntero (Media, Performance y Weather son más pequeñas que Dashboard),
+    // el puntero queda fuera del panel sin haberse movido, y el siguiente
+    // movimiento lo cerraba justo cuando ibas a pulsar algo dentro. Volver a
+    // modo atajo lo mantiene abierto hasta que vuelvas a entrar en él.
+    Connections {
+        function onWidthChanged() {
+            root.keepDashboardIfPointerLeftBehind();
+        }
+
+        function onHeightChanged() {
+            root.keepDashboardIfPointerLeftBehind();
+        }
+
+        target: root.panels.dashboard
     }
 }
