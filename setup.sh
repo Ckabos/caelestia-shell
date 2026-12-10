@@ -55,7 +55,7 @@ ok "plugin instalado"
 # así que sin esto los paneles abren pero no hacen nada.
 info "Instalando scripts auxiliares"
 mkdir -p "$HOME/.local/bin"
-for s in caelestia-reminder caelestia-network-speedtest caelestia-disk-speedtest caelestia-network-status caelestia-network-qr caelestia-network-password caelestia-agent-usage caelestia-dropbox-status caelestia-worldclock caelestia-pin; do
+for s in caelestia-reminder caelestia-network-speedtest caelestia-disk-speedtest caelestia-network-status caelestia-network-qr caelestia-network-password caelestia-agent-usage caelestia-dropbox-status caelestia-worldclock caelestia-pin caelestia-annotate; do
   install -m755 "$SHELL_DIR/scripts/$s" "$HOME/.local/bin/$s" || warn "no se pudo instalar $s"
 done
 install -Dm644 "$SHELL_DIR/assets/emojis.json" \
@@ -67,6 +67,8 @@ install -Dm644 "$SHELL_DIR/assets/worldclock-cities.json" \
 # Las notas fijadas corren como shell aparte (qs -c pins).
 ln -sfn "$SHELL_DIR/pins" "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/pins" \
   || warn "no se pudo enlazar la configuración de las notas"
+ln -sfn "$SHELL_DIR/annotate" "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/annotate" \
+  || warn "no se pudo enlazar el editor de anotaciones"
 ok "scripts instalados"
 
 cat <<EOF

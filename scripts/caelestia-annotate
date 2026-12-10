@@ -1,0 +1,34 @@
+#!/bin/bash
+# Captura una región y la abre en el editor de anotaciones.
+#
+# Adaptado del flujo de ryoshot (Ryoku). La captura la hace grim+slurp, que ya
+# están en el sistema; el editor es `qs -c annotate`.
+#
+#   caelestia-annotate            selecciona una región
+#   caelestia-annotate <archivo>  anota una imagen existente
+set -euo pipefail
+
+dir="${XDG_RUNTIME_DIR:-/tmp}/caelestia/annotate"
+mkdir -p "$dir"
+
+if [ -n "${1:-}" ]; then
+  [ -r "$1" ] || { echo "caelestia-annotate: no se puede leer $1" >&2; exit 1; }
+  shot=$1
+else
+  shot="$dir/shot-$(date +%s%N).png"
+  region=$(slurp -d 2>/dev/null) || exit 0   # Esc cancela
+  grim -g "$region" "$shot" || { rm -f "$shot"; exit 1; }
+fi
+
+mkdir -p "$HOME/Imágenes"
+
+# Una instancia a la vez: el editor es modal y toma el teclado en exclusiva.
+pkill -f "qs -c annotate" 2>/dev/null || true
+
+# La ruta se pasa por archivo, no por argumento: el shell ya está arrancando
+# cuando se escribe, y su FileView la recoge al vigilarla.
+# Segunda línea: el monitor con foco. Sin esto el editor abre en el primero
+# que enumere Quickshell, que con varias pantallas suele no ser donde trabajas.
+mon=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused) | .name' 2>/dev/null || true)
+printf '%s\n%s\n' "$shot" "$mon" > "$dir/current"
+exec qs -c annotate
