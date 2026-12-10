@@ -48,6 +48,14 @@
             },
             {
                 "enabled": true,
+                "id": "nowPlaying"
+            },
+            {
+                "enabled": true,
+                "id": "weather"
+            },
+            {
+                "enabled": true,
                 "id": "sysUsage"
             },
             {
@@ -61,6 +69,14 @@
             {
                 "enabled": true,
                 "id": "pentest"
+            },
+            {
+                "enabled": true,
+                "id": "recording"
+            },
+            {
+                "enabled": true,
+                "id": "notifCount"
             },
             {
                 "enabled": true,

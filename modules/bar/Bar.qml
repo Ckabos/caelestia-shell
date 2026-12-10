@@ -208,6 +208,42 @@ RowLayout {
                 }
             }
             DelegateChoice {
+                roleValue: "nowPlaying"
+                delegate: EntryWrapper {
+                    NowPlaying {
+                        objectName: "taskbarNowPlaying"
+                        screenState: root.screenState
+                    }
+                }
+            }
+            DelegateChoice {
+                roleValue: "weather"
+                delegate: EntryWrapper {
+                    WeatherChip {
+                        objectName: "taskbarWeatherChip"
+                        screenState: root.screenState
+                    }
+                }
+            }
+            DelegateChoice {
+                roleValue: "notifCount"
+                delegate: EntryWrapper {
+                    NotifCount {
+                        objectName: "taskbarNotifCount"
+                        screenState: root.screenState
+                    }
+                }
+            }
+            DelegateChoice {
+                roleValue: "recording"
+                delegate: EntryWrapper {
+                    RecordingChip {
+                        objectName: "taskbarRecordingChip"
+                        screenState: root.screenState
+                    }
+                }
+            }
+            DelegateChoice {
                 roleValue: "statusIcons"
                 delegate: EntryWrapper {
                     StatusIcons {
