@@ -20,7 +20,12 @@ Item {
     readonly property string cacheDir: `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/caelestia/cliphist`
     property string thumbPath
 
-    implicitHeight: Tokens.sizes.launcher.itemHeight
+    // Las filas con imagen son más altas que las de texto: una miniatura del
+    // tamaño de una línea no deja reconocer la captura, que es para lo que
+    // sirve. Las de texto se quedan compactas para que quepan más.
+    readonly property int imageRowHeight: Tokens.sizes.launcher.itemHeight * 2.2
+
+    implicitHeight: root.modelData?.isImage ? imageRowHeight : Tokens.sizes.launcher.itemHeight
 
     // Se decodifica una sola vez por id: si el archivo ya está, no se vuelve a
     // llamar a cliphist.
@@ -59,7 +64,7 @@ Item {
             id: kindIcon
 
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: root.modelData?.isImage ? height * 1.6 : icon.implicitWidth
+            implicitWidth: root.modelData?.isImage ? height * 1.7 : icon.implicitWidth
             implicitHeight: parent.height - Tokens.padding.extraSmall * 2
 
             MaterialIcon {
@@ -83,7 +88,9 @@ Item {
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     cache: false
-                    sourceSize.height: 64
+                    // Acorde al alto real de la fila: con 64 px la miniatura
+                    // grande salía borrosa.
+                    sourceSize.height: 160
                     source: root.modelData?.isImage && root.thumbPath ? `file://${root.thumbPath}` : ""
                 }
             }
