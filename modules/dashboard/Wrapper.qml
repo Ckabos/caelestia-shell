@@ -32,7 +32,10 @@ Item {
     property real offsetScale: shouldBeActive ? 0 : 1
 
     visible: offsetScale < 1
-    anchors.topMargin: (-implicitHeight - 5) * offsetScale
+    // Anclado abajo: se esconde deslizándose hacia abajo. El fondo (PanelBg)
+    // se dibuja a partir de la geometría del panel, no de su opacidad, así que
+    // si el panel no se aparta queda su rectángulo pintado en pantalla.
+    anchors.bottomMargin: (-implicitHeight - 5) * offsetScale
     implicitHeight: content.implicitHeight
     implicitWidth: content.implicitWidth || 854 // Hard coded fallback for first open
     opacity: 1 - offsetScale
@@ -45,7 +48,7 @@ Item {
         id: content
 
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
+        anchors.top: parent.top
 
         active: root.shouldBeActive || root.visible
 

@@ -26,13 +26,16 @@ Item {
 
     onShouldBeActiveChanged: {
         if (shouldBeActive)
-            implicitHeight = Qt.binding(() => content.implicitHeight);
+            implicitWidth = Qt.binding(() => content.implicitWidth || 630);
         else
-            implicitHeight = implicitHeight; // Break binding during close anim
+            implicitWidth = implicitWidth; // Break binding during close anim
     }
 
     visible: offsetScale < 1
-    anchors.bottomMargin: (-implicitHeight - 5) * offsetScale
+    // Anclado a la izquierda: se esconde deslizándose hacia la izquierda. El
+    // fondo (PanelBg) sigue la geometría del panel, no su opacidad, así que si
+    // el panel no se aparta queda su rectángulo pintado en pantalla.
+    anchors.leftMargin: (-implicitWidth - 5) * offsetScale
     implicitHeight: content.implicitHeight
     implicitWidth: content.implicitWidth || 630 // Hard coded fallback for first open
     opacity: 1 - offsetScale
@@ -46,8 +49,8 @@ Item {
     Loader {
         id: content
 
-        anchors.top: parent.top
-        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
 
         active: root.shouldBeActive || root.visible
 
