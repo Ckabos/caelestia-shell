@@ -20,6 +20,7 @@ PersistentProperties {
     property bool diskSpeedtest
     property bool wifiqr
     property bool agents
+    property bool tailscale
 
     // Dashboard state
     property int dashboardTab
