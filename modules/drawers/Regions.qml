@@ -72,6 +72,54 @@ Region {
         height: panel.height * (1 - root.panels.popoutsWrapper.offsetScale)
     }
 
+    // Paneles propios. Sin su región aquí los clics los atraviesan: van a la
+    // ventana de debajo, el HyprlandFocusGrab lo lee como foco perdido y
+    // cierra el panel. Se usa la forma simple del componente: panel.y ya sigue
+    // la animación de deslizamiento, así que no hace falta sobrescribir nada.
+    R {
+        panel: root.panels.clipboard
+    }
+
+    R {
+        panel: root.panels.emojis
+    }
+
+    R {
+        panel: root.panels.reminders
+    }
+
+    R {
+        panel: root.panels.revshells
+    }
+
+    R {
+        panel: root.panels.agents
+    }
+
+    R {
+        panel: root.panels.tailscale
+    }
+
+    R {
+        panel: root.panels.dropbox
+    }
+
+    R {
+        panel: root.panels.worldclock
+    }
+
+    R {
+        panel: root.panels.wifiqr
+    }
+
+    R {
+        panel: root.panels.speedtest
+    }
+
+    R {
+        panel: root.panels.diskSpeedtest
+    }
+
     component R: Region {
         required property Item panel
 

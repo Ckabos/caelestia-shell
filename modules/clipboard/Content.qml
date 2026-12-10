@@ -112,6 +112,8 @@ StyledRect {
             height: parent.height - y
             mode: root.mode
             clip: true
+
+            onPicked: root.screenState.clipboard = false
         }
     }
 

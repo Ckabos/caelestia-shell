@@ -11,6 +11,10 @@ import qs.modules.clipboard.items
 StyledListView {
     id: root
 
+    // Copiar cierra el panel; fijar y borrar no. Borrar de uno en uno es lo
+    // normal, y cerrarse en cada borrado obliga a reabrir cada vez.
+    signal picked
+
     // "history" | "vault" — la bóveda son los fijadores (payloads guardados
     // con alias), separada del historial rotatorio de cliphist.
     property string mode: "history"
@@ -62,6 +66,7 @@ StyledListView {
                     Cliphist.copyText(row.modelData.content);
                 else
                     Cliphist.copyEntry(row.modelData.id);
+                root.picked();
             }
 
             onPinRequested: {
