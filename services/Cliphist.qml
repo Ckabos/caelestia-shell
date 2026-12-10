@@ -47,6 +47,7 @@ Singleton {
     // dibujarse. Esto es una lista: la entrada se usa copiándola por su id, de
     // modo que aquí sólo hace falta reconocerla de un vistazo.
     readonly property int previewMaxChars: 2000
+    readonly property string thumbDir: `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/caelestia/cliphist`
 
     readonly property string pinFile: `${Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share"}/caelestia/pinned-clipboard.json`
 
@@ -127,6 +128,10 @@ Singleton {
     // cliphist list devuelve "<id>\t<preview>". Se corta la preview en el pipe
     // para que el texto grande ni siquiera llegue al shell.
     Process {
+        id: pruneProc
+    }
+
+    Process {
         id: listProc
 
         command: ["sh", "-c", `cliphist list | cut -c 1-${root.previewMaxChars}`]
@@ -142,15 +147,25 @@ Singleton {
                         continue;
                     const id = line.slice(0, tab);
                     const preview = line.slice(tab + 1);
+                    // cliphist marca los binarios así:
+                    //   [[ binary data 9 KiB png 1984x868 ]]
+                    const bin = preview.match(/\[\[\s*binary data\s+(\S+\s*\S*)\s+(png|jpe?g|gif|bmp|webp)\s+(\d+)x(\d+)/i);
                     out.push({
                         id: id,
-                        preview: preview,
-                        // cliphist marca los binarios así: "[[ binary data ... png ... ]]"
-                        isImage: /\[\[\s*binary data .*(png|jpe?g|gif|bmp|webp)/i.test(preview)
+                        // Para una imagen, el texto crudo no dice nada útil: se
+                        // reescribe como "PNG · 1984×868 · 9 KiB".
+                        preview: bin ? `${bin[2].toUpperCase()}  ·  ${bin[3]}×${bin[4]}  ·  ${bin[1]}` : preview,
+                        isImage: !!bin
                     });
                 }
                 root.entries = out;
                 root.loading = false;
+
+                // Las miniaturas se guardan por id. Al borrar entradas esos
+                // archivos quedarían huérfanos y la caché crecería sin fin, así
+                // que se barren los que ya no están en la lista.
+                const vivos = out.filter(e => e.isImage).map(e => e.id).join(" ");
+                pruneProc.exec(["sh", "-c", `d="$1"; shift; [ -d "$d" ] || exit 0; for f in "$d"/*; do [ -e "$f" ] || continue; n=$(basename "$f"); case " $* " in *" $n "*) ;; *) rm -f "$f";; esac; done`, "_", root.thumbDir, ...vivos.split(" ").filter(Boolean)]);
             }
         }
 

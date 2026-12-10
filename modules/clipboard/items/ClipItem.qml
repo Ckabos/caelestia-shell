@@ -2,6 +2,9 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Caelestia.Config
+import Quickshell
+import Quickshell.Io
+import Quickshell.Widgets
 import qs.components
 import qs.services
 
@@ -14,7 +17,26 @@ Item {
     signal pinRequested
     signal deleteRequested
 
+    readonly property string cacheDir: `${Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache"}/caelestia/cliphist`
+    property string thumbPath
+
     implicitHeight: Tokens.sizes.launcher.itemHeight
+
+    // Se decodifica una sola vez por id: si el archivo ya está, no se vuelve a
+    // llamar a cliphist.
+    onModelDataChanged: {
+        thumbPath = "";
+        const d = root.modelData;
+        if (!d || !d.isImage || !d.id)
+            return;
+        const out = `${cacheDir}/${d.id}`;
+        decodeProc.exec(["sh", "-c", `mkdir -p "$1" && [ -s "$1/$2" ] || cliphist decode "$2" > "$1/$2"`, "_", cacheDir, String(d.id)]);
+        thumbPath = out;
+    }
+
+    Process {
+        id: decodeProc
+    }
 
     anchors.left: parent?.left
     anchors.right: parent?.right
@@ -30,11 +52,41 @@ Item {
         anchors.rightMargin: Tokens.padding.medium
         anchors.margins: Tokens.padding.small
 
-        MaterialIcon {
+        // Para una imagen se decodifica a un archivo en caché y se enseña la
+        // miniatura; para texto basta el icono. La caché se indexa por el id de
+        // cliphist, así que abrir el panel otra vez no vuelve a decodificar.
+        Item {
             id: kindIcon
 
-            text: root.modelData?.isImage ? "image" : "content_paste"
             anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: root.modelData?.isImage ? height * 1.6 : icon.implicitWidth
+            implicitHeight: parent.height - Tokens.padding.extraSmall * 2
+
+            MaterialIcon {
+                id: icon
+
+                anchors.centerIn: parent
+                visible: !root.modelData?.isImage || thumb.status !== Image.Ready
+                text: root.modelData?.isImage ? "image" : "content_paste"
+            }
+
+            ClippingRectangle {
+                anchors.fill: parent
+                visible: thumb.status === Image.Ready
+                radius: Tokens.rounding.small
+                color: "transparent"
+
+                Image {
+                    id: thumb
+
+                    anchors.fill: parent
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: false
+                    sourceSize.height: 64
+                    source: root.modelData?.isImage && root.thumbPath ? `file://${root.thumbPath}` : ""
+                }
+            }
         }
 
         StyledText {
