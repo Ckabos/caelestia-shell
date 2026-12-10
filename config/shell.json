@@ -48,6 +48,18 @@
             },
             {
                 "enabled": true,
+                "id": "sysUsage"
+            },
+            {
+                "enabled": true,
+                "id": "agentUsage"
+            },
+            {
+                "enabled": true,
+                "id": "linkStatus"
+            },
+            {
+                "enabled": true,
                 "id": "pentest"
             },
             {

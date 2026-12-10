@@ -178,6 +178,35 @@ RowLayout {
                     }
                 }
             }
+            // Añadidos locales. Se activan poniendo su id entre los entries de
+            // la barra en ~/.config/caelestia/shell.json.
+            DelegateChoice {
+                roleValue: "sysUsage"
+                delegate: EntryWrapper {
+                    SysUsage {
+                        objectName: "taskbarSysUsage"
+                        screenState: root.screenState
+                    }
+                }
+            }
+            DelegateChoice {
+                roleValue: "agentUsage"
+                delegate: EntryWrapper {
+                    AgentUsage {
+                        objectName: "taskbarAgentUsage"
+                        screenState: root.screenState
+                    }
+                }
+            }
+            DelegateChoice {
+                roleValue: "linkStatus"
+                delegate: EntryWrapper {
+                    LinkStatus {
+                        objectName: "taskbarLinkStatus"
+                        screenState: root.screenState
+                    }
+                }
+            }
             DelegateChoice {
                 roleValue: "statusIcons"
                 delegate: EntryWrapper {
