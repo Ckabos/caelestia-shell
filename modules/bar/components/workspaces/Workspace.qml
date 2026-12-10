@@ -66,16 +66,6 @@ Item {
     onFocusedChanged: updateShape()
     Component.onCompleted: updateShape()
 
-    Behavior on LazyListView.visibleHeight {
-        Anim {}
-    }
-
-    Behavior on y {
-        enabled: root.LazyListView.ready
-
-        Anim {}
-    }
-
     Behavior on opacity {
         Anim {
             type: Anim.DefaultEffects
@@ -170,7 +160,7 @@ Item {
         }
     }
 
-    ColumnLayout {
+    RowLayout {
         id: layout
 
         anchors.fill: parent
@@ -197,18 +187,45 @@ Item {
 
             asynchronous: true
 
-            Layout.fillWidth: true
-            Layout.topMargin: -Tokens.spacing.extraSmall / 2
-            Layout.preferredHeight: root.hasWindows && item ? (item as LazyListView).layoutHeight : 0
+            Layout.fillHeight: true
+            Layout.leftMargin: -Tokens.spacing.extraSmall / 2
+            Layout.preferredWidth: root.hasWindows && item ? (item as ListView).contentWidth : 0
 
             visible: active
             active: root.showWindows && Config.bar.workspaces.maxWindowIcons > 0
 
-            sourceComponent: LazyListView {
+            // ListView y no LazyListView: el componente del plugin sólo expone
+            // métricas verticales (contentHeight, layoutHeight) y no admite
+            // orientación, así que en horizontal no sirve.
+            sourceComponent: ListView {
+                orientation: ListView.Horizontal
+                interactive: false
                 spacing: 0
-                implicitHeight: contentHeight
-                cullDelegates: false
-                removeDuration: Tokens.anim.durations.expressiveDefaultEffects
+                implicitWidth: contentWidth
+
+                add: Transition {
+                    NumberAnimation {
+                        property: "opacity"
+                        from: 0
+                        to: 1
+                        duration: Tokens.anim.durations.expressiveDefaultEffects
+                    }
+                }
+
+                remove: Transition {
+                    NumberAnimation {
+                        property: "opacity"
+                        to: 0
+                        duration: Tokens.anim.durations.expressiveDefaultEffects
+                    }
+                }
+
+                displaced: Transition {
+                    NumberAnimation {
+                        property: "x"
+                        duration: Tokens.anim.durations.expressiveDefaultEffects
+                    }
+                }
 
                 model: ScriptModel {
                     values: {
@@ -222,24 +239,15 @@ Item {
                     id: win
 
                     required property var modelData
-                    required property int index // Needed, LazyListView will fail to set it if it doesn't exist
+                    required property int index
+
+                    height: ListView.view.height
 
                     grade: 0
                     horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
                     text: Icons.getAppCategoryIcon(modelData.lastIpcObject.class, "terminal")
                     color: root.onOtherMonitor ? root.offMonitorColour : Colours.palette.m3onSurfaceVariant
-
-                    opacity: LazyListView.adding || LazyListView.removing ? 0 : 1
-
-                    Behavior on opacity {
-                        Anim {
-                            type: Anim.DefaultEffects
-                        }
-                    }
-
-                    Behavior on y {
-                        Anim {}
-                    }
                 }
             }
         }
