@@ -335,6 +335,11 @@ Singleton {
         fetchCityFromCoords(coords);
     }
 
+    // Sin esto el clima sólo se carga cuando la ubicación CAMBIA: con una ya
+    // configurada en shell.json, al arrancar no se pedía nada y el widget se
+    // quedaba vacío para siempre.
+    Component.onCompleted: root.reload()
+
     Connections {
         function onWeatherLocationChanged(): void {
             root.reload();
