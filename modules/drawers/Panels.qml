@@ -105,8 +105,8 @@ Item {
         screenState: root.screenState
         panels: root
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
     }
 
     RevShellsPanel.Wrapper {
@@ -124,7 +124,7 @@ Item {
         screenState: root.screenState
 
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
+        anchors.bottom: parent.bottom
     }
 
     BarPopouts.ClipWrapper {
