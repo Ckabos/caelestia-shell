@@ -25,8 +25,10 @@ como `DISABLED`) para no empujar nada al repo original por accidente.
 
 ## Estado actual
 
-Fork desplegado en `~/.config/quickshell/caelestia` (es donde Quickshell busca
-la config). El mismo contenido vive en `~/caelestia-shell` para trabajar en git.
+Este repo **es** la configuración: `~/.config/quickshell/caelestia` es un
+symlink a `~/caelestia-shell`. Antes eran dos copias que había que sincronizar
+a mano y acabaron divergiendo. No hace falta `build/` para ejecutar: el plugin
+C++ se instala en `/usr/lib/qt6/qml/Caelestia` (`setup.sh`).
 
 ### Hecho
 
@@ -35,30 +37,23 @@ la config). El mismo contenido vive en `~/caelestia-shell` para trabajar en git.
 | `services/Cliphist.qml` | historial + bóveda de fijadores + encoders + búsqueda |
 | `services/RevShells.qml` | los 50 payloads + autodetección de LHOST/LPORT |
 | `services/Pentest.qml` | IPs por interfaz, listeners, target del engagement |
+| `modules/clipboard/` | UI del portapapeles (historial y bóveda) |
+| `modules/revshells/` | drawer del generador de reverse shells |
+| `modules/bar/components/PentestStatus.qml` | chips de target, IPs y puertos |
+| barra horizontal | barra arriba, dashboard abajo, launcher a la izquierda |
 
-Son los Singletons de datos: toda la lógica, lista para que la UI se enganche a
-sus propiedades. Los tres pasan `qmllint` y su lógica shell está probada contra
-el sistema real (IPs, LHOST/LPORT y un listener de prueba con `nc`).
+Los emojis no se portaron: `caelestia emoji -p` (de `caelestia-cli`) ya lo
+resuelve.
 
 ### Pendiente
 
-1. **Instalar dependencias y compilar** — `./setup.sh` (necesita sudo).
-   Falta `libqalculate`: sin ella el plugin C++ no compila y el shell no
-   arranca (`module "Caelestia.Config" is not installed`). También
-   `ddcutil`, `aubio` y `fish`.
-2. **UI de cada módulo** — los servicios ya exponen todo lo necesario:
-   `Cliphist.filteredEntries`, `Cliphist.pinned`, `RevShells.filtered`,
-   `Pentest.ips`, `Pentest.listeners`, `Pentest.target`.
-3. **Emojis** — sin empezar. No hay nada reutilizable en QML.
-
-### Probar sin romper nada
-
-```sh
-qs -c caelestia      # primer plano; Ctrl+C y todo vuelve como estaba
-```
-
-OkPanel sigue corriendo aparte y no se pisan. El autoarranque solo se cambia
-cuando decidas migrar de verdad (ver final de `setup.sh`).
+1. **Probar el drawer de reverse shells** — está construido y registrado pero
+   nunca se ha abierto. Su atajo `Mod+R` sigue comentado en `keybinds.lua`.
+   Se abre a mano con
+   `qs -c caelestia ipc call drawers toggle revshells`.
+2. **Rebase sobre upstream** — el fork toca justo los archivos que upstream
+   modifica más (la barra), así que `git rebase upstream/main` va a dar
+   conflictos ahí.
 
 ## Qué hay que portar
 

@@ -50,10 +50,10 @@ StyledRect {
     RowLayout {
         id: iconColumn
 
-        anchors.left: parent.left
-        anchors.right: parent.right
+        anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Tokens.padding.medium
+        anchors.left: parent.left
+        anchors.leftMargin: Tokens.padding.medium
 
         spacing: 0
 
@@ -151,13 +151,13 @@ StyledRect {
         required property int index
         property int margin: root.spacing / 2
         readonly property bool present: !root.collapsed(modelData)
-        property real topGap: present && index !== root.firstPresent ? margin : 0
-        property real bottomGap: present && index !== root.lastPresent ? margin : 0
+        property real leftGap: present && index !== root.firstPresent ? margin : 0
+        property real rightGap: present && index !== root.lastPresent ? margin : 0
         default property Item item
         property string name: modelData.id.toLowerCase()
 
-        Layout.topMargin: Math.round(topGap)
-        Layout.bottomMargin: Math.round(bottomGap)
+        Layout.leftMargin: Math.round(leftGap)
+        Layout.rightMargin: Math.round(rightGap)
         Layout.alignment: Qt.AlignVCenter
 
         implicitWidth: item?.implicitWidth ?? 0
@@ -165,13 +165,13 @@ StyledRect {
 
         children: item
 
-        Behavior on topGap {
+        Behavior on leftGap {
             Anim {
                 type: Anim.SlowEffects
             }
         }
 
-        Behavior on bottomGap {
+        Behavior on rightGap {
             Anim {
                 type: Anim.SlowEffects
             }
