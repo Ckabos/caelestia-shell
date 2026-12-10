@@ -5,6 +5,7 @@ import qs.components
 import qs.modules.bar as Bar
 import qs.modules.dashboard as Dashboard
 import qs.modules.launcher as Launcher
+import qs.modules.reminders as RemindersPanel
 import qs.modules.revshells as RevShellsPanel
 import qs.modules.notifications as Notifications
 import qs.modules.osd as Osd
@@ -29,6 +30,7 @@ Item {
     readonly property alias sessionWrapper: sessionWrapper
     readonly property alias launcher: launcher
     readonly property alias dashboard: dashboard
+    readonly property alias reminders: reminders
     readonly property alias revshells: revshells
     readonly property alias popouts: popoutsWrapper.content
     readonly property alias popoutsWrapper: popoutsWrapper
@@ -112,6 +114,15 @@ Item {
 
     RevShellsPanel.Wrapper {
         id: revshells
+
+        screenState: root.screenState
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+    }
+
+    RemindersPanel.Wrapper {
+        id: reminders
 
         screenState: root.screenState
 

@@ -15,6 +15,7 @@ PersistentProperties {
     // descubre los drawers iterando las propiedades bool de aquí, así que con
     // declararla ya responde a `drawers toggle revshells`.
     property bool revshells
+    property bool reminders
 
     // Dashboard state
     property int dashboardTab

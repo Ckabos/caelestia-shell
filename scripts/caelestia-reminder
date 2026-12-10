@@ -1,0 +1,80 @@
+#!/bin/bash
+# Recordatorios por temporizador de systemd.
+#
+# Adaptado de omarchy-reminder (Ryoku/Omarchy). Cambios respecto al original:
+#   - omarchy-notification-send -> notify-send, que es lo que hay aquí.
+#   - se quita la llamada a `omarchy-shell ... indicators refresh`: ese
+#     indicador es de la barra de Omarchy y no existe en Caelestia.
+#   - las unidades pasan a llamarse caelestia-reminder-* para no pisar nada.
+#
+#   caelestia-reminder <minutos> [mensaje]   programa uno
+#   caelestia-reminder show [--json]         lista los pendientes
+#   caelestia-reminder clear                 cancela todos
+set -euo pipefail
+
+runtime=${XDG_RUNTIME_DIR:-/tmp}/caelestia-reminders
+mkdir -p "$runtime"
+
+notify() { notify-send -a "Caelestia" "$@"; }
+
+active() {
+  systemctl --user list-timers --all --output=json 'caelestia-reminder-*.timer' 2>/dev/null |
+    jq -r '.[] | select(.next > (now*1000000)) | [.unit, (.next/1000000|floor)] | @tsv'
+}
+
+show_json() {
+  now=$(date +%s); items='[]'
+  while IFS=$'\t' read -r timer at; do
+    [[ -n $timer ]] || continue
+    unit=${timer%.timer}; message=
+    [[ ! -r $runtime/$unit.message ]] || message=$(<"$runtime/$unit.message")
+    remaining=$((at - now)); label=${message:-Recordatorio}
+    item=$(jq -cn --arg unit "$unit" --arg timer "$timer" --arg label "$label" \
+      --arg message "$message" --argjson at "$at" --argjson remaining "$remaining" \
+      '{unit:$unit,timer:$timer,label:$label,message:$message,at:$at,remainingSeconds:$remaining}')
+    items=$(jq -cn --argjson items "$items" --argjson item "$item" '$items+[$item]')
+  done < <(active)
+  count=$(jq 'length' <<<"$items")
+  jq -cn --argjson count "$count" --argjson reminders "$items" \
+    '{count:$count,active:($count>0),reminders:$reminders}'
+}
+
+case ${1:-} in
+show | list)
+  if [[ ${2:-} == -j || ${2:-} == --json ]]; then
+    show_json
+  else
+    rows=$(active)
+    if [[ -z $rows ]]; then
+      notify 'Recordatorios' 'No hay ninguno pendiente'
+    else
+      notify 'Recordatorios pendientes' "$(cut -f1 <<<"$rows")"
+    fi
+  fi
+  ;;
+clear)
+  mapfile -t units < <(active | cut -f1)
+  ((${#units[@]} == 0)) || systemctl --user stop "${units[@]}"
+  rm -f "$runtime"/caelestia-reminder-*.message
+  notify 'Recordatorios' 'Se cancelaron todos'
+  ;;
+'')
+  echo 'Uso: caelestia-reminder <minutos> [mensaje] | show [--json] | clear' >&2
+  exit 2
+  ;;
+*)
+  minutes=$1
+  shift
+  [[ $minutes =~ ^[1-9][0-9]*$ ]] || {
+    echo 'Los minutos deben ser un entero positivo' >&2
+    exit 2
+  }
+  stamp=$(date +%s%N)
+  unit="caelestia-reminder-${minutes}m-$stamp"
+  message=${*:-Recordatorio de ${minutes} min}
+  printf '%s' "$message" >"$runtime/$unit.message"
+  systemd-run --user --quiet --collect --unit="$unit" --on-active="${minutes}m" \
+    /bin/bash -c 'message=$(cat "$1" 2>/dev/null || printf Recordatorio); notify-send -u critical -a "Caelestia" "Recordatorio" "$message"; rm -f "$1"' _ "$runtime/$unit.message"
+  notify 'Recordatorio programado' "$message — en ${minutes} min"
+  ;;
+esac

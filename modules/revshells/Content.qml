@@ -27,12 +27,12 @@ StyledRect {
 
         anchors.fill: parent
         anchors.margins: Tokens.padding.large
-        spacing: Tokens.spacing.normal
+        spacing: Tokens.spacing.medium
 
         // LHOST/LPORT detectados, editables: en un engagement a veces hace
         // falta forzar otra IP (p.ej. la del redirector en vez de la local).
         Row {
-            spacing: Tokens.spacing.normal
+            spacing: Tokens.spacing.medium
             width: parent.width
 
             StyledText {
@@ -62,9 +62,9 @@ StyledRect {
             }
 
             StyledRect {
-                radius: Tokens.rounding.normal
+                radius: Tokens.rounding.medium
                 color: Colours.palette.m3secondaryContainer
-                implicitWidth: redetect.implicitWidth + Tokens.padding.normal * 2
+                implicitWidth: redetect.implicitWidth + Tokens.padding.medium * 2
                 implicitHeight: redetect.implicitHeight + Tokens.padding.small * 2
 
                 StyledText {
