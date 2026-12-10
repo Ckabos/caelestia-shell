@@ -69,8 +69,8 @@ ClipRect {
         return index % shown;
     }
 
-    implicitWidth: Tokens.sizes.bar.innerWidth
-    implicitHeight: workspaces.layoutHeight + workspaces.anchors.margins * 2
+    implicitHeight: Tokens.sizes.bar.innerWidth
+    implicitWidth: workspaces.contentWidth + workspaces.anchors.margins * 2
 
     color: Colours.tPalette.m3surfaceContainer
     radius: Tokens.rounding.full
@@ -108,17 +108,27 @@ ClipRect {
             }
         }
 
-        LazyListView {
+        ListView {
             id: workspaces
 
-            anchors.left: parent.left
-            anchors.right: parent.right
+            orientation: ListView.Horizontal
+            interactive: false
+
             anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
             anchors.margins: Tokens.padding.extraSmall
-            implicitHeight: contentHeight
+            implicitWidth: contentWidth
 
             spacing: Tokens.spacing.extraSmall
-            removeDuration: Tokens.anim.durations.expressiveDefaultEffects
+
+            remove: Transition {
+                NumberAnimation {
+                    property: "opacity"
+                    to: 0
+                    duration: Tokens.anim.durations.expressiveDefaultEffects
+                }
+            }
 
             model: ScriptModel {
                 values: root.wsAddresses

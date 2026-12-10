@@ -44,10 +44,10 @@ StyledRect {
     radius: Tokens.rounding.full
 
     clip: true
-    implicitWidth: Tokens.sizes.bar.innerWidth
-    implicitHeight: iconColumn.implicitHeight + Tokens.padding.medium * 2
+    implicitHeight: Tokens.sizes.bar.innerWidth
+    implicitWidth: iconColumn.implicitWidth + Tokens.padding.medium * 2
 
-    ColumnLayout {
+    RowLayout {
         id: iconColumn
 
         anchors.left: parent.left
@@ -158,7 +158,7 @@ StyledRect {
 
         Layout.topMargin: Math.round(topGap)
         Layout.bottomMargin: Math.round(bottomGap)
-        Layout.alignment: Qt.AlignHCenter
+        Layout.alignment: Qt.AlignVCenter
 
         implicitWidth: item?.implicitWidth ?? 0
         implicitHeight: item?.implicitHeight ?? 0

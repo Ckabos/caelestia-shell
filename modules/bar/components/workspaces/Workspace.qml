@@ -59,11 +59,9 @@ Item {
             shape.shape = Qt.binding(() => isOccupied ? MaterialShape.Square : MaterialShape.Circle);
     }
 
-    anchors.horizontalCenter: parent?.horizontalCenter
-    LazyListView.preferredHeight: LazyListView.removing ? 0 : layout.implicitHeight + (hasWindows ? Tokens.padding.extraSmall : 0)
-    LazyListView.visibleHeight: LazyListView.preferredHeight
-
-    opacity: LazyListView.removing || LazyListView.adding ? 0 : 1
+    anchors.verticalCenter: parent?.verticalCenter
+    implicitWidth: layout.implicitWidth + (hasWindows ? Tokens.padding.extraSmall : 0)
+    implicitHeight: Tokens.sizes.bar.innerWidth - Tokens.padding.small
 
     onFocusedChanged: updateShape()
     Component.onCompleted: updateShape()
@@ -181,7 +179,7 @@ Item {
         Loader {
             id: indicator
 
-            Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
+            Layout.alignment: Qt.AlignVCenter
             Layout.preferredHeight: Tokens.sizes.bar.innerWidth - Tokens.padding.small
             sourceComponent: {
                 if (root.displayType === BarWorkspaceDisplay.Icons)
