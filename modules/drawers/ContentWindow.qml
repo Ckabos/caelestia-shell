@@ -275,6 +275,7 @@ StyledWindow {
         screenState: root.screenState
         panels: panels
         bar: bar
+        bottomBar: bottomBar
         borderThickness: root.borderLayoutThickness
         fullscreen: root.hasFullscreen
 
@@ -325,6 +326,8 @@ StyledWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
+
+            edge: "bottom"
 
             entryList: [
                 {

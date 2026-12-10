@@ -21,6 +21,10 @@ RowLayout {
     // La barra de abajo pasa su propia lista; la de arriba usa la de
     // shell.json, que es la que el usuario edita.
     property var entryList: null
+
+    // A qué borde está pegada esta barra. Los popouts lo necesitan para salir
+    // hacia dentro de la pantalla y no hacia fuera.
+    property string edge: "top"
     readonly property int hPadding: Tokens.padding.large
 
     function closeTray(): void {
@@ -35,6 +39,7 @@ RowLayout {
     }
 
     function checkPopout(x: real): void {
+        popouts.edge = root.edge;
         const ch = childAt(x, height / 2) as EntryWrapper;
 
         if (ch?.entryId !== "tray")
@@ -72,6 +77,21 @@ RowLayout {
                 popouts.hasCurrent = false;
                 tray.expanded = true;
             }
+        } else if (["sysUsage", "agentUsage", "linkStatus", "nowPlaying", "weather", "notifCount", "recording"].includes(id)) {
+            // Widgets propios: su popout se llama igual que la entrada, en
+            // minúsculas, y se centra sobre el propio widget.
+            const names = {
+                sysUsage: "sysusage",
+                agentUsage: "agentusage",
+                linkStatus: "linkstatus",
+                nowPlaying: "nowplaying",
+                weather: "weatherchip",
+                notifCount: "notifcount",
+                recording: "recordingchip"
+            };
+            popouts.currentName = names[id];
+            popouts.currentCenter = Qt.binding(() => ch.mapToItem(root, ch.width / 2, 0).x);
+            popouts.hasCurrent = true;
         } else if (id === "activeWindow" && Config.bar.popouts.activeWindow && Config.bar.activeWindow.showOnHover) {
             popouts.currentName = id.toLowerCase();
             popouts.currentCenter = (ch.item as Item).mapToItem(root, (ch.item as Item).implicitWidth / 2, 0).x ?? 0;

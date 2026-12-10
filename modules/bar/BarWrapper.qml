@@ -16,6 +16,7 @@ Item {
     required property bool fullscreen
 
     property var entryList: null
+    property string edge: "top"
 
     readonly property bool disabled: Strings.testRegexList(Config.bar.excludedScreens, screen.name)
 
@@ -86,6 +87,7 @@ Item {
         sourceComponent: Bar {
             height: root.contentHeight
             entryList: root.entryList
+            edge: root.edge
             screen: root.screen
             screenState: root.screenState
             popouts: root.popouts

@@ -29,6 +29,48 @@ Item {
         anchors.fill: parent
         anchors.margins: Tokens.padding.large
 
+        // Añadido local.
+        Popout {
+            name: "sysusage"
+            sourceComponent: SysUsagePopout {}
+        }
+
+        // Añadido local.
+        Popout {
+            name: "agentusage"
+            sourceComponent: AgentUsagePopout {}
+        }
+
+        // Añadido local.
+        Popout {
+            name: "linkstatus"
+            sourceComponent: LinkStatusPopout {}
+        }
+
+        // Añadido local.
+        Popout {
+            name: "nowplaying"
+            sourceComponent: NowPlayingPopout {}
+        }
+
+        // Añadido local.
+        Popout {
+            name: "weatherchip"
+            sourceComponent: WeatherPopout {}
+        }
+
+        // Añadido local.
+        Popout {
+            name: "notifcount"
+            sourceComponent: NotifCountPopout {}
+        }
+
+        // Añadido local.
+        Popout {
+            name: "recordingchip"
+            sourceComponent: RecordingPopout {}
+        }
+
         Popout {
             name: "activewindow"
             sourceComponent: ActiveWindow {

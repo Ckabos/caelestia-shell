@@ -23,7 +23,15 @@ Item {
     // Barra horizontal: los popouts cuelgan debajo de ella, así que
     // currentCenter es una coordenada X (ver Bar.qml) y el popout se desplaza
     // a lo largo de la barra, no a lo alto de la pantalla.
-    y: content.isDetached ? (parent.height - content.nonAnimHeight) / 2 : 0
+    y: {
+        if (content.isDetached)
+            return (parent.height - content.nonAnimHeight) / 2;
+        // Desde la barra de abajo el popout tiene que subir, no bajar: pegado
+        // al borde inferior del área de paneles, que ya excluye esa barra.
+        if (content.edge === "bottom")
+            return parent.height - implicitHeight;
+        return 0;
+    }
     x: {
         if (content.isDetached)
             return (parent.width - content.nonAnimWidth) / 2;
@@ -62,7 +70,9 @@ Item {
         offsetScale: root.offsetScale
 
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
+        anchors.top: content.edge === "bottom" ? undefined : parent.top
+        anchors.bottom: content.edge === "bottom" ? parent.bottom : undefined
         anchors.topMargin: (-implicitHeight - 5) * root.offsetScale
+        anchors.bottomMargin: (-implicitHeight - 5) * root.offsetScale
     }
 }

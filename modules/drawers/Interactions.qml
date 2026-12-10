@@ -15,6 +15,7 @@ CustomMouseArea {
     required property ScreenState screenState
     required property Panels panels
     required property Bar.BarWrapper bar
+    required property Bar.BarWrapper bottomBar
     required property real borderThickness
     required property bool fullscreen
 
@@ -60,9 +61,10 @@ CustomMouseArea {
     function onWheel(event: WheelEvent): void {
         if (fullscreen)
             return;
-        if (event.y < bar.implicitHeight) {
+        if (event.y < bar.implicitHeight)
             bar.handleWheel(event.x, event.angleDelta);
-        }
+        else if (event.y > height - bottomBar.implicitHeight)
+            bottomBar.handleWheel(event.x, event.angleDelta);
     }
 
     anchors.fill: parent
@@ -246,10 +248,13 @@ CustomMouseArea {
             utilitiesShortcutActive = false;
         }
 
-        // Show popouts on hover
+        // Show popouts on hover. Hay dos barras, así que se mira contra las dos:
+        // la de arriba desde el borde superior y la de abajo desde el inferior.
         if (y < bar.implicitHeight) {
             bar.checkPopout(x);
-        } else if ((!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !inTopPanel(panels.popoutsWrapper, x, y)) {
+        } else if (y > height - bottomBar.implicitHeight) {
+            bottomBar.checkPopout(x);
+        } else if ((!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !inTopPanel(panels.popoutsWrapper, x, y) && !inBottomPanel(panels.popoutsWrapper, x, y)) {
             popouts.hasCurrent = false;
             bar.closeTray();
         }
