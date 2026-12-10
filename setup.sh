@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+#
+# Instala las dependencias que faltan y compila el shell.
+#
+#   ./setup.sh            instala deps + compila
+#   ./setup.sh --no-deps  solo compila (si ya instalaste las deps)
+#
+# NO autoarranca nada ni toca tu OkPanel: para probar el shell se lanza a mano
+# con `qs -c caelestia`, y así puedes volver atrás cerrando la ventana.
+
+set -euo pipefail
+
+info() { printf '\n\033[1;34m==>\033[0m %s\n' "$*"; }
+ok()   { printf '\033[1;32m [ok]\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m [!]\033[0m %s\n' "$*"; }
+die()  { printf '\033[1;31m [x]\033[0m %s\n' "$*"; exit 1; }
+
+SHELL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/caelestia"
+
+[ "${1:-}" = "--no-deps" ] || {
+  info "Instalando dependencias que faltan"
+  # Lo que ya estaba en el sistema no se reinstala (--needed).
+  # libqalculate es obligatoria: sin ella el plugin C++ no compila y el shell
+  # ni siquiera arranca (module "Caelestia.Config" is not installed).
+  sudo pacman -S --needed --noconfirm \
+    libqalculate ddcutil aubio fish \
+    || die "falló la instalación de dependencias"
+  ok "dependencias listas"
+}
+
+[ -d "$SHELL_DIR" ] || die "no existe $SHELL_DIR (¿clonaste el fork ahí?)"
+
+info "Compilando el shell"
+cd "$SHELL_DIR"
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/ \
+  || die "cmake falló"
+cmake --build build || die "la compilación falló"
+ok "compilado"
+
+info "Instalando el plugin"
+sudo cmake --install build || die "falló la instalación del plugin"
+ok "plugin instalado"
+
+cat <<EOF
+
+$(ok "Listo.")
+
+Para PROBARLO sin tocar tu setup actual:
+
+    qs -c caelestia
+
+Se lanza en primer plano; con Ctrl+C vuelve todo como estaba. OkPanel sigue
+corriendo aparte y no se pisan.
+
+Si quieres que arranque con la sesión (solo cuando estés convencido), se añade
+a ~/.config/hypr/hyprland.lua dentro del hl.on("hyprland.start", ...):
+
+    hl.exec_cmd("qs -c caelestia")
+
+...y se quita de ahí la línea de okpanel.service.
+EOF

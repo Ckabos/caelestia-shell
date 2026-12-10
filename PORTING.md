@@ -23,6 +23,43 @@ git rebase upstream/main     # o merge, según prefieras resolver conflictos
 `upstream` tiene el push deshabilitado a propósito (`git remote -v` lo muestra
 como `DISABLED`) para no empujar nada al repo original por accidente.
 
+## Estado actual
+
+Fork desplegado en `~/.config/quickshell/caelestia` (es donde Quickshell busca
+la config). El mismo contenido vive en `~/caelestia-shell` para trabajar en git.
+
+### Hecho
+
+| | |
+|---|---|
+| `services/Cliphist.qml` | historial + bóveda de fijadores + encoders + búsqueda |
+| `services/RevShells.qml` | los 50 payloads + autodetección de LHOST/LPORT |
+| `services/Pentest.qml` | IPs por interfaz, listeners, target del engagement |
+
+Son los Singletons de datos: toda la lógica, lista para que la UI se enganche a
+sus propiedades. Los tres pasan `qmllint` y su lógica shell está probada contra
+el sistema real (IPs, LHOST/LPORT y un listener de prueba con `nc`).
+
+### Pendiente
+
+1. **Instalar dependencias y compilar** — `./setup.sh` (necesita sudo).
+   Falta `libqalculate`: sin ella el plugin C++ no compila y el shell no
+   arranca (`module "Caelestia.Config" is not installed`). También
+   `ddcutil`, `aubio` y `fish`.
+2. **UI de cada módulo** — los servicios ya exponen todo lo necesario:
+   `Cliphist.filteredEntries`, `Cliphist.pinned`, `RevShells.filtered`,
+   `Pentest.ips`, `Pentest.listeners`, `Pentest.target`.
+3. **Emojis** — sin empezar. No hay nada reutilizable en QML.
+
+### Probar sin romper nada
+
+```sh
+qs -c caelestia      # primer plano; Ctrl+C y todo vuelve como estaba
+```
+
+OkPanel sigue corriendo aparte y no se pisan. El autoarranque solo se cambia
+cuando decidas migrar de verdad (ver final de `setup.sh`).
+
 ## Qué hay que portar
 
 Lo que Caelestia **ya cubre** y no se toca: workspaces, reloj, batería,
