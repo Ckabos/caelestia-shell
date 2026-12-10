@@ -51,12 +51,13 @@ info "Instalando el plugin"
 sudo cmake --install build || die "falló la instalación del plugin"
 ok "plugin instalado"
 
-# Backend de los recordatorios: el módulo modules/reminders lo invoca por ruta
-# absoluta, así que sin esto el panel abre pero no programa nada.
+# Backends de los módulos propios: se invocan por ruta absoluta desde el QML,
+# así que sin esto los paneles abren pero no hacen nada.
 info "Instalando scripts auxiliares"
 mkdir -p "$HOME/.local/bin"
-install -m755 "$SHELL_DIR/scripts/caelestia-reminder" "$HOME/.local/bin/caelestia-reminder" \
-  || warn "no se pudo instalar caelestia-reminder"
+for s in caelestia-reminder caelestia-network-speedtest caelestia-disk-speedtest caelestia-network-status; do
+  install -m755 "$SHELL_DIR/scripts/$s" "$HOME/.local/bin/$s" || warn "no se pudo instalar $s"
+done
 ok "scripts instalados"
 
 cat <<EOF

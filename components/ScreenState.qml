@@ -16,6 +16,8 @@ PersistentProperties {
     // declararla ya responde a `drawers toggle revshells`.
     property bool revshells
     property bool reminders
+    property bool speedtest
+    property bool diskSpeedtest
 
     // Dashboard state
     property int dashboardTab

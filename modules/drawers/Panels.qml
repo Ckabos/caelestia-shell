@@ -6,6 +6,7 @@ import qs.modules.bar as Bar
 import qs.modules.dashboard as Dashboard
 import qs.modules.launcher as Launcher
 import qs.modules.reminders as RemindersPanel
+import qs.modules.speedtest as SpeedTestPanel
 import qs.modules.revshells as RevShellsPanel
 import qs.modules.notifications as Notifications
 import qs.modules.osd as Osd
@@ -31,6 +32,8 @@ Item {
     readonly property alias launcher: launcher
     readonly property alias dashboard: dashboard
     readonly property alias reminders: reminders
+    readonly property alias speedtest: speedtest
+    readonly property alias diskSpeedtest: diskSpeedtest
     readonly property alias revshells: revshells
     readonly property alias popouts: popoutsWrapper.content
     readonly property alias popoutsWrapper: popoutsWrapper
@@ -125,6 +128,28 @@ Item {
         id: reminders
 
         screenState: root.screenState
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+    }
+
+    SpeedTestPanel.Wrapper {
+        id: speedtest
+
+        screenState: root.screenState
+        mode: "network"
+        shouldBeActive: root.screenState.speedtest
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+    }
+
+    SpeedTestPanel.Wrapper {
+        id: diskSpeedtest
+
+        screenState: root.screenState
+        mode: "disk"
+        shouldBeActive: root.screenState.diskSpeedtest
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
