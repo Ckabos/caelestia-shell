@@ -14,12 +14,6 @@ StyledRect {
     readonly property int padding: Config.bar.clock.background ? Tokens.padding.medium : Tokens.padding.extraSmall
     readonly property var font: Tokens.font.body.builders.small.scale(1.1)
 
-    function fontFor(text: string, metricWidth: int): font {
-        // We don't count seconds for the max width because it changes too often
-        const scale = text === "11" ? 1.15 : Math.min(1.05, Math.max(hourMetrics.width, minMetrics.width) / metricWidth);
-        return root.font.width(scale * 100).letterSpacing(scale).build();
-    }
-
     implicitHeight: Tokens.sizes.bar.innerWidth
     implicitWidth: layout.implicitWidth + root.padding * 2
 
@@ -51,7 +45,8 @@ StyledRect {
             visible: active
 
             sourceComponent: RowLayout {
-                spacing: layout.spacing - 4
+                // Apilados, -4 juntaba el día y el número; en línea los pega.
+                spacing: layout.spacing
 
                 StyledText {
                     Layout.alignment: Qt.AlignVCenter
@@ -67,68 +62,32 @@ StyledRect {
                     color: root.colour
                 }
 
+                // Divisor entre la fecha y la hora. En la barra vertical era una
+                // línea horizontal bajo la fecha; aquí separa en vertical.
                 StyledRect {
                     Layout.fillHeight: true
-                    Layout.leftMargin: -Tokens.padding.extraSmall
-                    Layout.rightMargin: -Tokens.padding.extraSmall
-                    Layout.bottomMargin: Tokens.padding.extraSmall / 2
-                    implicitHeight: 1
+                    Layout.topMargin: Tokens.padding.extraSmall
+                    Layout.bottomMargin: Tokens.padding.extraSmall
+                    Layout.leftMargin: Tokens.padding.extraSmall / 2
+                    Layout.rightMargin: Tokens.padding.extraSmall / 2
+                    implicitWidth: 1
                     color: Colours.palette.m3outlineVariant
                 }
             }
         }
 
+        // En una sola cadena y con dos puntos: apilada no hacía falta separador,
+        // pero en línea "11 49" se lee como dos números sueltos. Tampoco se
+        // reescala cada cifra (eso igualaba anchos en la pila y aquí sólo hace
+        // que la hora y los minutos tengan distinto grosor).
         StyledText {
             Layout.alignment: Qt.AlignVCenter
-            text: Time.hourStr
-            font: root.fontFor(text, hourMetrics.width)
+            text: Config.bar.clock.showSeconds ? `${Time.hourStr}:${Time.minuteStr}:${Time.format("ss")}` : `${Time.hourStr}:${Time.minuteStr}`
+            font: root.font.build()
             color: root.colour
-
-            TextMetrics {
-                id: hourMetrics
-
-                font: root.font.build()
-                text: Time.hourStr
-            }
-        }
-
-        StyledText {
-            Layout.alignment: Qt.AlignVCenter
-            text: Time.minuteStr
-            font: root.fontFor(text, minMetrics.width)
-            color: root.colour
-
-            TextMetrics {
-                id: minMetrics
-
-                font: root.font.build()
-                text: Time.minuteStr
-            }
         }
 
         Loader {
-            Layout.topMargin: -parent.spacing - 4
-            Layout.alignment: Qt.AlignVCenter
-            asynchronous: true
-            active: Config.bar.clock.showSeconds
-            visible: active
-
-            sourceComponent: StyledText {
-                text: Time.format("ss")
-                font: root.fontFor(text, secMetrics.width)
-                color: root.colour
-
-                TextMetrics {
-                    id: secMetrics
-
-                    font: root.font.build()
-                    text: Time.format("ss")
-                }
-            }
-        }
-
-        Loader {
-            Layout.topMargin: -parent.spacing - 4
             Layout.alignment: Qt.AlignVCenter
             asynchronous: true
             active: Units.twelveHourClock
