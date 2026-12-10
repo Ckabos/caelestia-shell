@@ -4,3 +4,6 @@
 build/
 .cache/
 logs
+
+# Plantilla de traducción: se regenera con scripts/trs.fish raw
+plugin/src/Caelestia/I18n/trs/raw.pot
