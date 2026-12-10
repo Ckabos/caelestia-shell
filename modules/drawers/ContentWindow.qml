@@ -69,7 +69,7 @@ StyledWindow {
     // minutos de un recordatorio acababa en la terminal que hubiera detrás).
     readonly property bool wantsKeyboard: {
         const s = screenState;
-        return s.launcher || s.session || s.emojis || s.reminders || s.tailscale || s.revshells;
+        return s.launcher || s.session || s.emojis || s.clipboard || s.reminders || s.tailscale || s.revshells;
     }
 
     WlrLayershell.keyboardFocus: wantsKeyboard ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -138,6 +138,7 @@ StyledWindow {
             root.screenState.sidebar = false;
             root.screenState.dashboard = false;
             root.screenState.emojis = false;
+            root.screenState.clipboard = false;
             root.screenState.reminders = false;
             root.screenState.tailscale = false;
             root.screenState.revshells = false;

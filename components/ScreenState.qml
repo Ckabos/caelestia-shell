@@ -24,6 +24,7 @@ PersistentProperties {
     property bool dropbox
     property bool worldclock
     property bool emojis
+    property bool clipboard
 
     // Dashboard state
     property int dashboardTab

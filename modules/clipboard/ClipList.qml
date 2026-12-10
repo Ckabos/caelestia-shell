@@ -33,35 +33,51 @@ StyledListView {
         color: Colours.palette.m3secondaryContainer
     }
 
-    delegate: ClipItem {
+    // El dato del modelo y lo que ClipItem dibuja no son lo mismo: en la
+    // bóveda las filas son {label, content} y ClipItem espera {id, preview,
+    // isImage}. Por eso el delegate envuelve: el Item externo recibe el dato
+    // del modelo y le pasa dentro el traducido. Asignar `modelData` sobre sí
+    // mismo, como estaba, es una referencia circular y no llega a dibujarse.
+    delegate: Item {
+        id: row
+
         required property var modelData
+        required property int index
 
-        modelData: root.mode === "vault" ? ({
-                id: "",
-                preview: modelData.label,
-                isImage: false
-            }) : modelData
+        anchors.left: parent?.left
+        anchors.right: parent?.right
+        implicitHeight: item.implicitHeight
 
-        onActivated: {
-            if (root.mode === "vault")
-                Cliphist.copyText(modelData.content);
-            else
-                Cliphist.copyEntry(modelData.id);
-        }
+        ClipItem {
+            id: item
 
-        onPinRequested: {
-            if (root.mode === "vault")
-                return;
-            // El alias por defecto es la propia preview recortada; se renombra
-            // después desde la bóveda.
-            Cliphist.pinEntry(modelData.id, modelData.preview.slice(0, 40));
-        }
+            modelData: root.mode === "vault" ? ({
+                    id: "",
+                    preview: row.modelData.label ?? "",
+                    isImage: false
+                }) : row.modelData
 
-        onDeleteRequested: {
-            if (root.mode === "vault")
-                Cliphist.removePin(index);
-            else
-                Cliphist.deleteEntry(modelData.id);
+            onActivated: {
+                if (root.mode === "vault")
+                    Cliphist.copyText(row.modelData.content);
+                else
+                    Cliphist.copyEntry(row.modelData.id);
+            }
+
+            onPinRequested: {
+                if (root.mode === "vault")
+                    return;
+                // El alias por defecto es la propia preview recortada; se
+                // renombra después desde la bóveda.
+                Cliphist.pinEntry(row.modelData.id, String(row.modelData.preview ?? "").slice(0, 40));
+            }
+
+            onDeleteRequested: {
+                if (root.mode === "vault")
+                    Cliphist.removePin(row.index);
+                else
+                    Cliphist.deleteEntry(row.modelData.id);
+            }
         }
     }
 }
