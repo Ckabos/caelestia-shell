@@ -23,14 +23,14 @@ Region {
 
     R {
         panel: root.panels.dashboard
-        y: 0
+        y: root.win.height - height
         height: panel.height * (1 - root.panels.dashboard.offsetScale) + root.borderThickness
     }
 
     R {
         panel: root.panels.launcher
-        y: root.win.height - height
-        height: panel.height * (1 - root.panels.launcher.offsetScale) + root.borderThickness
+        x: 0
+        width: panel.width * (1 - root.panels.launcher.offsetScale) + root.borderThickness
     }
 
     R {
@@ -69,14 +69,14 @@ Region {
 
     R {
         panel: root.panels.popoutsWrapper
-        width: panel.width * (1 - root.panels.popoutsWrapper.offsetScale)
+        height: panel.height * (1 - root.panels.popoutsWrapper.offsetScale)
     }
 
     component R: Region {
         required property Item panel
 
-        x: panel.x + root.bar.implicitWidth
-        y: panel.y + root.borderThickness
+        x: panel.x + root.borderThickness
+        y: panel.y + root.bar.implicitHeight
         width: panel.width
         height: panel.height
         intersection: Intersection.Subtract
