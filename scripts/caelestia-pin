@@ -1,0 +1,37 @@
+#!/bin/bash
+# Fija una captura al escritorio como nota flotante.
+#
+# Adaptado del flujo de ryopin/ryoshot (Ryoku): allí el editor de capturas
+# escribía los PNG y ryopin los mostraba. Aquí la captura la hace grim+slurp,
+# que ya están en el sistema, y el visor es `qs -c pins`.
+#
+#   caelestia-pin            selecciona una región y la fija
+#   caelestia-pin <archivo>  fija una imagen que ya existe
+#   caelestia-pin --clear    quita todas las notas
+set -euo pipefail
+
+dir="${XDG_RUNTIME_DIR:-/tmp}/caelestia/pins"
+mkdir -p "$dir"
+
+if [ "${1:-}" = "--clear" ]; then
+  rm -f "$dir"/pin-*.png
+  touch "$dir/.poke"
+  exit 0
+fi
+
+out="$dir/pin-$(date +%s%N).png"
+
+if [ -n "${1:-}" ]; then
+  [ -r "$1" ] || { echo "caelestia-pin: no se puede leer $1" >&2; exit 1; }
+  cp -- "$1" "$out"
+else
+  region=$(slurp -d 2>/dev/null) || exit 0   # Esc cancela: salir en silencio
+  grim -g "$region" "$out" || { rm -f "$out"; exit 1; }
+fi
+
+# El .poke es lo que despierta al visor. Se toca DESPUÉS de que el PNG esté
+# completo, o el visor lo lee a medias y la nota sale en blanco.
+touch "$dir/.poke"
+
+# Arrancarlo si no está: se cierra solo cuando se quita la última nota.
+pgrep -f "qs -c pins" >/dev/null 2>&1 || setsid -f qs -c pins >/dev/null 2>&1 &
