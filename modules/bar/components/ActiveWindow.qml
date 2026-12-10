@@ -135,7 +135,10 @@ Item {
         id: metrics
 
         text: root.windowTitle
-        font: root.Tokens.font.body.builders.small.letterSpacing(1.4).build()
+        // El título compite con el reloj y los workspaces por el centro de la
+        // barra, así que va por debajo del cuerpo normal. Sube el factor si lo
+        // quieres más grande.
+        font: root.Tokens.font.body.builders.small.scale(0.85).letterSpacing(1.4).build()
         elide: Qt.ElideRight
         elideWidth: root.maxWidth - icon.width
 
