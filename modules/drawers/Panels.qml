@@ -9,6 +9,7 @@ import qs.modules.reminders as RemindersPanel
 import qs.modules.speedtest as SpeedTestPanel
 import qs.modules.agents as AgentsPanel
 import qs.modules.dropbox as DropboxPanel
+import qs.modules.worldclock as WorldClockPanel
 import qs.modules.tailscale as TailscalePanel
 import qs.modules.wifiqr as WifiQrPanel
 import qs.modules.revshells as RevShellsPanel
@@ -42,6 +43,7 @@ Item {
     readonly property alias agents: agents
     readonly property alias tailscale: tailscale
     readonly property alias dropbox: dropbox
+    readonly property alias worldclock: worldclock
     readonly property alias revshells: revshells
     readonly property alias popouts: popoutsWrapper.content
     readonly property alias popoutsWrapper: popoutsWrapper
@@ -147,6 +149,15 @@ Item {
         screenState: root.screenState
         mode: "network"
         shouldBeActive: root.screenState.speedtest
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+    }
+
+    WorldClockPanel.Wrapper {
+        id: worldclock
+
+        screenState: root.screenState
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom

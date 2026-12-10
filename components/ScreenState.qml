@@ -22,6 +22,7 @@ PersistentProperties {
     property bool agents
     property bool tailscale
     property bool dropbox
+    property bool worldclock
 
     // Dashboard state
     property int dashboardTab
