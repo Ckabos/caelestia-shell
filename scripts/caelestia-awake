@@ -1,0 +1,105 @@
+#!/bin/bash
+# Impide que la pantalla se bloquee o se apague por inactividad.
+#
+# Se apoya en el inhibidor que ya trae Caelestia (protocolo idle-inhibit de
+# Wayland). Está comprobado que hypridle lo respeta: con el inhibidor activo
+# sus temporizadores no llegan a disparar.
+#
+#   caelestia-awake              alterna indefinidamente
+#   caelestia-awake on|off
+#   caelestia-awake status
+#   caelestia-awake 45m          despierto 45 minutos y luego vuelve solo
+#   caelestia-awake 2h
+#   caelestia-awake until 18:30  despierto hasta esa hora
+#   caelestia-awake while <cmd>  despierto mientras dure ese comando
+#
+# El estado es el del shell, así que la tarjeta "Mantener despierto" del panel
+# de utilidades y esto siempre dicen lo mismo.
+set -euo pipefail
+
+ipc() { qs -c caelestia ipc call idleInhibitor "$@" 2>/dev/null; }
+notify() { notify-send -a "Caelestia" "$@" >/dev/null 2>&1 || true; }
+
+# El temporizador vive en una unidad transitoria con nombre fijo: programar uno
+# nuevo reemplaza el anterior en vez de acumular apagados sueltos.
+UNIT=caelestia-awake-off
+
+cancelar_timer() {
+  systemctl --user stop "$UNIT.timer" "$UNIT.service" >/dev/null 2>&1 || true
+}
+
+segundos() {
+  local v=$1
+  case $v in
+    *h) echo $(( ${v%h} * 3600 )) ;;
+    *m) echo $(( ${v%m} * 60 )) ;;
+    *s) echo "${v%s}" ;;
+    *[!0-9]*) return 1 ;;
+    *) echo "$v" ;;   # sin sufijo = minutos, que es lo que se escribe por costumbre
+  esac
+}
+
+estado() {
+  if [ "$(ipc isEnabled)" = "true" ]; then
+    local restante=""
+    if systemctl --user is-active "$UNIT.timer" >/dev/null 2>&1; then
+      restante=$(systemctl --user show "$UNIT.timer" -p NextElapseUSecRealtime --value 2>/dev/null)
+      [ -n "$restante" ] && restante="  (hasta $(date -d "@$(( $(date +%s) + $(systemctl --user show "$UNIT.timer" -p NextElapseUSecMonotonic --value | sed 's/[^0-9]//g' | head -c10) ))" +%H:%M 2>/dev/null || echo '?'))"
+    fi
+    echo "despierto$restante"
+  else
+    echo "normal"
+  fi
+}
+
+case ${1:-toggle} in
+toggle)
+  cancelar_timer
+  ipc toggle >/dev/null
+  [ "$(ipc isEnabled)" = "true" ] && notify "Pantalla despierta" "No se bloqueará ni se apagará" \
+    || notify "Pantalla normal" "Vuelven los tiempos de inactividad"
+  ;;
+on)
+  cancelar_timer
+  ipc enable >/dev/null
+  notify "Pantalla despierta" "No se bloqueará ni se apagará"
+  ;;
+off)
+  cancelar_timer
+  ipc disable >/dev/null
+  notify "Pantalla normal" "Vuelven los tiempos de inactividad"
+  ;;
+status)
+  estado
+  ;;
+until)
+  [ -n "${2:-}" ] || { echo 'Uso: caelestia-awake until HH:MM' >&2; exit 2; }
+  objetivo=$(date -d "$2" +%s 2>/dev/null) || { echo "Hora no válida: $2" >&2; exit 2; }
+  # Una hora ya pasada se entiende como la de mañana.
+  [ "$objetivo" -le "$(date +%s)" ] && objetivo=$(date -d "tomorrow $2" +%s)
+  cancelar_timer
+  ipc enable >/dev/null
+  systemd-run --user --quiet --unit="$UNIT" --on-active="$(( objetivo - $(date +%s) ))" \
+    qs -c caelestia ipc call idleInhibitor disable
+  notify "Pantalla despierta" "Hasta las $(date -d "@$objetivo" +%H:%M)"
+  ;;
+while)
+  shift
+  [ $# -gt 0 ] || { echo 'Uso: caelestia-awake while <comando>' >&2; exit 2; }
+  cancelar_timer
+  ipc enable >/dev/null
+  # El inhibidor se suelta pase lo que pase: también si el comando falla o lo
+  # interrumpes, que es justo cuando es fácil olvidarse encendido.
+  trap 'qs -c caelestia ipc call idleInhibitor disable >/dev/null 2>&1' EXIT INT TERM
+  "$@"
+  ;;
+*)
+  secs=$(segundos "$1") || { echo "No entiendo la duración: $1" >&2; exit 2; }
+  [ "$secs" -gt 0 ] 2>/dev/null || { echo "La duración debe ser positiva" >&2; exit 2; }
+  cancelar_timer
+  ipc enable >/dev/null
+  systemd-run --user --quiet --unit="$UNIT" --on-active="${secs}s" \
+    qs -c caelestia ipc call idleInhibitor disable
+  notify "Pantalla despierta" "Durante $(( secs / 60 )) min"
+  ;;
+esac

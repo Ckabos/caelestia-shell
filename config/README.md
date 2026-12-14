@@ -8,6 +8,7 @@ equipo. Si cambias algo en `~/.config/caelestia/`, acuérdate de traerlo.
 |---|---|
 | `shell.json` | Entradas de la barra, iconos de estado, interruptores, fuentes, paso de brillo, idioma |
 | `shell-tokens.json` | Tokens internos. Aquí sólo el alto de la barra (`sizes.bar.innerWidth`) |
+| `pinned-clipboard.json` | La bóveda del portapapeles. Vive en `~/.local/share/caelestia/`, no en la caché: la versión de OkPanel se guardaba en `~/.cache/ags/` y se perdió sin dejar rastro |
 
 Para restaurarlas:
 
