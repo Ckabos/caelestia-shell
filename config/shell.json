@@ -68,6 +68,10 @@
             },
             {
                 "enabled": true,
+                "id": "awake"
+            },
+            {
+                "enabled": true,
                 "id": "recording"
             },
             {

@@ -31,6 +31,12 @@ Item {
 
         // Añadido local.
         Popout {
+            name: "awake"
+            sourceComponent: AwakePopout {}
+        }
+
+        // Añadido local.
+        Popout {
             name: "sysusage"
             sourceComponent: SysUsagePopout {}
         }

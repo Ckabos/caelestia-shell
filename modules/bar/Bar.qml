@@ -77,10 +77,11 @@ RowLayout {
                 popouts.hasCurrent = false;
                 tray.expanded = true;
             }
-        } else if (["sysUsage", "agentUsage", "linkStatus", "nowPlaying", "weather", "notifCount", "recording"].includes(id)) {
+        } else if (["sysUsage", "agentUsage", "linkStatus", "nowPlaying", "weather", "notifCount", "recording", "awake"].includes(id)) {
             // Widgets propios: su popout se llama igual que la entrada, en
             // minúsculas, y se centra sobre el propio widget.
             const names = {
+                awake: "awake",
                 sysUsage: "sysusage",
                 agentUsage: "agentusage",
                 linkStatus: "linkstatus",
@@ -266,6 +267,15 @@ RowLayout {
                 delegate: EntryWrapper {
                     RecordingChip {
                         objectName: "taskbarRecordingChip"
+                        screenState: root.screenState
+                    }
+                }
+            }
+            DelegateChoice {
+                roleValue: "awake"
+                delegate: EntryWrapper {
+                    AwakeStatus {
+                        objectName: "taskbarAwake"
                         screenState: root.screenState
                     }
                 }
