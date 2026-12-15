@@ -35,6 +35,10 @@ Item {
     // Cuánto se despega del centro un rombo a tope de nivel.
     readonly property real jump: 3
 
+    // En el golpe los rombos saltan bastante más: es lo que hace que el rebote
+    // se vea y no sólo se oiga.
+    readonly property real jumpNow: jump * (1 + hit * 0.9)
+
     implicitWidth: points * cell + (points - 1) * gap
     implicitHeight: Tokens.sizes.bar.innerWidth - Tokens.padding.extraSmall
 
@@ -123,12 +127,62 @@ Item {
         }
     }
 
+    // Energía del bombo: el primer cuarto de bandas, que es donde cae. El
+    // latido por tempo marca el compás pero no distingue un golpe fuerte de uno
+    // flojo, así que el rebote hay que sacarlo de aquí.
+    readonly property real bass: {
+        const n = Math.max(1, Math.floor(root.points * 0.25));
+        let sum = 0;
+        for (let i = 0; i < n; i++)
+            sum += root.levels[i] ?? 0;
+        return sum / n;
+    }
+
+    // Media móvil contra la que se compara: un golpe es destacar sobre lo que
+    // venía sonando, no pasar de un umbral fijo. Con un umbral fijo, la música
+    // fuerte lo dispara siempre y la suave no lo dispara nunca.
+    property real bassAvg: 0.1
+
+    // 1 justo al golpear, cae a 0 enseguida.
+    property real hit: 0
+
+    // Momento del último golpe, para no encadenarlos. Medido a 171 bpm, con
+    // umbral 1.3 y sin descanso salía a 7,4 golpes por segundo contra los 2,9
+    // del tempo: el realce no llegaba a bajar nunca y, estando siempre puesto,
+    // dejaba de notarse.
+    property real lastHit: 0
+
+    onBassChanged: {
+        const now = Date.now();
+        if (bass > bassAvg * 1.25 && bass > 0.1 && now - lastHit > 170) {
+            lastHit = now;
+            punch.restart();
+        }
+
+        // Media lenta: si persigue al grave de cerca, cualquier subida queda
+        // enseguida por debajo del umbral y el golpe se pierde.
+        bassAvg = bassAvg * 0.94 + bass * 0.06;
+    }
+
+    NumberAnimation {
+        id: punch
+
+        target: root
+        property: "hit"
+        from: 1
+        to: 0
+        duration: 300
+        easing.type: Easing.OutCubic
+    }
+
     // Latido con el tempo, no con el volumen: en los pasajes suaves las bandas
     // apenas se mueven y el conjunto se queda quieto. El bpm lo calcula el
     // propio plugin.
     property real beat: 1
 
-    scale: beat
+    // Lo que de verdad se nota en el rebote es el golpe, así que pesa mucho más
+    // que el latido de fondo.
+    scale: beat + hit * 0.12
     transformOrigin: Item.Center
 
     // El compás lo marca un temporizador y el pulso es una animación suelta que
@@ -152,6 +206,7 @@ Item {
         duration: 220
         easing.type: Easing.OutCubic
     }
+
 
     ServiceRef {
         service: Audio.cava
@@ -194,9 +249,9 @@ Item {
                 readonly property real toLevel: root.shape(root.levels[link.index + 1] ?? 0)
 
                 readonly property real x1: chain.centre(link.index) + chain.reach(link.fromLevel)
-                readonly property real y1: chain.height / 2 - link.fromLevel * root.jump
+                readonly property real y1: chain.height / 2 - link.fromLevel * root.jumpNow
                 readonly property real x2: chain.centre(link.index + 1) - chain.reach(link.toLevel)
-                readonly property real y2: chain.height / 2 - link.toLevel * root.jump
+                readonly property real y2: chain.height / 2 - link.toLevel * root.jumpNow
 
                 x: link.x1
                 y: link.y1 - height / 2
@@ -248,7 +303,7 @@ Item {
                     border.color: Qt.alpha(Colours.palette.m3tertiary, 0.35)
 
                     transform: Translate {
-                        y: -cell.hold * root.jump
+                        y: -cell.hold * root.jumpNow
                     }
                 }
 
@@ -262,7 +317,10 @@ Item {
                     rotation: 45
 
                     color: "transparent"
-                    border.width: 1
+
+                    // En el golpe la línea engorda: con un trazo de 1 px el
+                    // rebote se perdía, porque sólo cambiaba el tamaño.
+                    border.width: 1 + root.hit * 1.2
                     border.color: {
                         const a = Colours.palette.m3primary;
                         const b = Colours.palette.m3tertiary;
@@ -271,11 +329,12 @@ Item {
                     }
 
                     // Se desvanece con su propio nivel: en los valles queda
-                    // casi invisible y sólo los golpes se leen.
-                    opacity: 0.1 + 0.9 * cell.level
+                    // casi invisible y sólo los golpes se leen. El golpe sube
+                    // además el suelo, de modo que los apagados también asoman.
+                    opacity: Math.min(1, 0.1 + 0.9 * cell.level + root.hit * 0.35)
 
                     transform: Translate {
-                        y: -cell.level * root.jump
+                        y: -cell.level * root.jumpNow
                     }
                 }
             }
