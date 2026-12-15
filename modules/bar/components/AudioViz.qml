@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Shapes
 import Caelestia.Config
 import Caelestia.Services
 import qs.components
@@ -163,33 +162,52 @@ Item {
     }
 
 
-    // Hilo que ensarta los rombos. Va por detrás y sigue el salto de cada uno,
-    // así que sube y baja con ellos en vez de quedarse plano. Se dibuja como un
-    // único trazo: un camino con un vértice por rombo.
-    Shape {
+    // Segmentos sueltos entre rombo y rombo. Van de la punta derecha de uno a
+    // la punta izquierda del siguiente, así que la línea sólo ocupa el hueco y
+    // no cruza por dentro, como hacía el trazo continuo. Siguen el salto de
+    // cada extremo, de modo que se inclinan con ellos.
+    Item {
         id: chain
 
         anchors.fill: parent
         z: -1
 
-        readonly property var path: {
-            const pts = [];
-            const cy = height / 2;
-            const stride = root.cell + root.gap;
-            for (let i = 0; i < root.points; i++) {
-                const level = root.shape(root.levels[i] ?? 0);
-                pts.push(Qt.point(i * stride + root.cell / 2, cy - level * root.jump));
-            }
-            return pts;
+        // Media diagonal del rombo: el cuadrado se gira 45°, así que su punta
+        // queda a la mitad de la diagonal, que es el lado por raíz de dos.
+        function reach(level: real): real {
+            return root.cell * (0.3 + 0.7 * level) * Math.SQRT1_2;
         }
 
-        ShapePath {
-            strokeColor: Qt.alpha(Colours.palette.m3primary, 0.35)
-            strokeWidth: 1
-            fillColor: "transparent"
+        function centre(i: int): real {
+            return i * (root.cell + root.gap) + root.cell / 2;
+        }
 
-            PathPolyline {
-                path: chain.path
+        Repeater {
+            model: root.points - 1
+
+            Rectangle {
+                id: link
+
+                required property int index
+
+                readonly property real fromLevel: root.shape(root.levels[link.index] ?? 0)
+                readonly property real toLevel: root.shape(root.levels[link.index + 1] ?? 0)
+
+                readonly property real x1: chain.centre(link.index) + chain.reach(link.fromLevel)
+                readonly property real y1: chain.height / 2 - link.fromLevel * root.jump
+                readonly property real x2: chain.centre(link.index + 1) - chain.reach(link.toLevel)
+                readonly property real y2: chain.height / 2 - link.toLevel * root.jump
+
+                x: link.x1
+                y: link.y1 - height / 2
+                width: Math.max(0, Math.hypot(link.x2 - link.x1, link.y2 - link.y1))
+                height: 1
+
+                transformOrigin: Item.TopLeft
+                rotation: Math.atan2(link.y2 - link.y1, link.x2 - link.x1) * 180 / Math.PI
+
+                color: Qt.alpha(Colours.palette.m3primary, 0.35)
+                antialiasing: false
             }
         }
     }
