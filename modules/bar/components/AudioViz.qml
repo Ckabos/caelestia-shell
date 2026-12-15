@@ -99,9 +99,69 @@ Item {
         return Math.min(1, Math.max(0, v) / Math.max(root.floorRef, root.reference));
     }
 
+    // Pico retenido por banda: sube de golpe y baja despacio, de modo que
+    // queda un rombo tenue flotando por encima del sólido marcando hasta dónde
+    // llegó el último golpe.
+    property var holds: []
+
+    readonly property real holdDecay: 0.055
+
+    // A 20 Hz en vez de con cada muestra de cava: recalcularlo 60 veces por
+    // segundo repinta los 15 rombos de pico y costaba el doble de CPU, para una
+    // marca que de por sí baja despacio.
+    Timer {
+        running: root.peak > 0.01
+        repeat: true
+        interval: 50
+        onTriggered: {
+            const prev = root.holds.length === root.points ? root.holds : new Array(root.points).fill(0);
+            const next = [];
+            for (let i = 0; i < root.points; i++) {
+                const level = root.shape(root.levels[i] ?? 0);
+                next.push(level > prev[i] ? level : Math.max(0, prev[i] - root.holdDecay));
+            }
+            root.holds = next;
+        }
+    }
+
+    // Latido con el tempo, no con el volumen: en los pasajes suaves las bandas
+    // apenas se mueven y el conjunto se queda quieto. El bpm lo calcula el
+    // propio plugin.
+    property real beat: 1
+
+    scale: beat
+    transformOrigin: Item.Center
+
+    // El compás lo marca un temporizador y el pulso es una animación suelta que
+    // se relanza en cada golpe. En bucle con `loops: Infinite` daba un pulso y
+    // se quedaba parado: basta con que el bpm parpadee a 0 un instante para que
+    // el ciclo se corte y ya no vuelva a arrancar solo.
+    Timer {
+        running: Audio.beatTracker.bpm > 0 && root.peak > 0.01
+        repeat: true
+        interval: Math.max(200, Math.min(1500, 60000 / Math.max(1, Audio.beatTracker.bpm)))
+        onTriggered: pulse.restart()
+    }
+
+    NumberAnimation {
+        id: pulse
+
+        target: root
+        property: "beat"
+        from: 1.05
+        to: 1
+        duration: 220
+        easing.type: Easing.OutCubic
+    }
+
     ServiceRef {
         service: Audio.cava
     }
+
+    ServiceRef {
+        service: Audio.beatTracker
+    }
+
 
     // Hilo que ensarta los rombos. Va por detrás y sigue el salto de cada uno,
     // así que sube y baja con ellos en vez de quedarse plano. Se dibuja como un
@@ -150,9 +210,29 @@ Item {
                 required property int index
 
                 readonly property real level: root.shape(root.levels[cell.index] ?? 0)
+                readonly property real hold: root.holds[cell.index] ?? 0
 
                 implicitWidth: root.cell
                 implicitHeight: root.height
+
+                // Marca del último pico: mismo rombo, más grande y muy tenue.
+                // Va detrás para que no tape al sólido.
+                Rectangle {
+                    anchors.centerIn: parent
+
+                    width: root.cell * (0.3 + 0.7 * cell.hold)
+                    height: width
+                    rotation: 45
+                    visible: cell.hold > cell.level + 0.04
+
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Qt.alpha(Colours.palette.m3tertiary, 0.35)
+
+                    transform: Translate {
+                        y: -cell.hold * root.jump
+                    }
+                }
 
                 // Un cuadrado girado 45° sin relleno: el rombo queda dibujado
                 // sólo con la línea del borde.

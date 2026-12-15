@@ -33,6 +33,18 @@ Item {
     }
 
     function checkPopout(x: real): void {
+        // El visualizador vive fuera del RowLayout, así que la barra no lo
+        // encuentra entre sus hijos y cerraría el popout al pasar por encima.
+        // Se mira aquí y se reutiliza el panel de audio, que ya trae salida,
+        // volumen y dispositivos.
+        if (viz.visible && x >= viz.x && x <= viz.x + viz.width) {
+            root.popouts.edge = root.edge;
+            root.popouts.currentName = "audio";
+            root.popouts.currentCenter = Qt.binding(() => viz.x + viz.width / 2);
+            root.popouts.hasCurrent = true;
+            return;
+        }
+
         (content.item as Bar)?.checkPopout(x);
     }
 
@@ -101,6 +113,8 @@ Item {
     // espaciadores dejan de repartir por igual, con lo que el grupo de
     // reproducción se queda descentrado. Anclado aquí no estorba al reparto.
     AudioViz {
+        id: viz
+
         anchors.left: parent.left
         anchors.leftMargin: root.padding + Tokens.padding.large
         anchors.verticalCenter: parent.verticalCenter
