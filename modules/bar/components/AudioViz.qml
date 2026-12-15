@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Shapes
 import Caelestia.Config
 import Caelestia.Services
 import qs.components
@@ -100,6 +101,37 @@ Item {
 
     ServiceRef {
         service: Audio.cava
+    }
+
+    // Hilo que ensarta los rombos. Va por detrás y sigue el salto de cada uno,
+    // así que sube y baja con ellos en vez de quedarse plano. Se dibuja como un
+    // único trazo: un camino con un vértice por rombo.
+    Shape {
+        id: chain
+
+        anchors.fill: parent
+        z: -1
+
+        readonly property var path: {
+            const pts = [];
+            const cy = height / 2;
+            const stride = root.cell + root.gap;
+            for (let i = 0; i < root.points; i++) {
+                const level = root.shape(root.levels[i] ?? 0);
+                pts.push(Qt.point(i * stride + root.cell / 2, cy - level * root.jump));
+            }
+            return pts;
+        }
+
+        ShapePath {
+            strokeColor: Qt.alpha(Colours.palette.m3primary, 0.35)
+            strokeWidth: 1
+            fillColor: "transparent"
+
+            PathPolyline {
+                path: chain.path
+            }
+        }
     }
 
     Row {
