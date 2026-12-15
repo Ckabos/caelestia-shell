@@ -335,12 +335,10 @@ StyledWindow {
 
             edge: "bottom"
 
+            // El visualizador no va aquí: dentro del flujo ocupa sitio a la
+            // izquierda y descentra el grupo (los dos espaciadores dejaban de
+            // repartir por igual). Va anclado al borde en BarWrapper.
             entryList: [
-                // El visualizador va pegado a la izquierda, antes del primer
-                // espaciador; lo demás queda centrado como estaba.
-                {
-                    id: "audioViz"
-                },
                 {
                     id: "spacer"
                 },

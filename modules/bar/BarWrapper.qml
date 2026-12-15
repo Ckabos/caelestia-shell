@@ -5,6 +5,7 @@ import Quickshell
 import Caelestia.Config
 import qs.components
 import qs.utils
+import qs.modules.bar.components
 import qs.modules.bar.popouts as BarPopouts
 
 Item {
@@ -93,5 +94,17 @@ Item {
             popouts: root.popouts
             fullscreen: root.fullscreen
         }
+    }
+
+    // Visualizador de audio, sólo en la barra de abajo. Va fuera del RowLayout
+    // a propósito: dentro del flujo ocupa sitio a la izquierda y los dos
+    // espaciadores dejan de repartir por igual, con lo que el grupo de
+    // reproducción se queda descentrado. Anclado aquí no estorba al reparto.
+    AudioViz {
+        anchors.left: parent.left
+        anchors.leftMargin: root.padding + Tokens.padding.large
+        anchors.verticalCenter: parent.verticalCenter
+
+        visible: root.edge === "bottom" && root.shouldBeVisible
     }
 }
