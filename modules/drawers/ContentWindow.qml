@@ -336,6 +336,11 @@ StyledWindow {
             edge: "bottom"
 
             entryList: [
+                // El visualizador va pegado a la izquierda, antes del primer
+                // espaciador; lo demás queda centrado como estaba.
+                {
+                    id: "audioViz"
+                },
                 {
                     id: "spacer"
                 },

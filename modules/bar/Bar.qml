@@ -272,6 +272,14 @@ RowLayout {
                 }
             }
             DelegateChoice {
+                roleValue: "audioViz"
+                delegate: EntryWrapper {
+                    AudioViz {
+                        objectName: "taskbarAudioViz"
+                    }
+                }
+            }
+            DelegateChoice {
                 roleValue: "awake"
                 delegate: EntryWrapper {
                     AwakeStatus {
