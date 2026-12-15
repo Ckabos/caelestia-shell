@@ -26,9 +26,11 @@ import qs.services
 Item {
     id: root
 
-    // Menos puntos que bandas a propósito: con los 60 los picos salen tan
-    // juntos que el zigzag se lee como una cinta en vez de como ángulos.
-    readonly property int points: 15
+    // Cuantos más vértices, más marcado el ángulo: la pendiente es la altura
+    // partida por el hueco entre vértices, así que alargarlos los suaviza. Con
+    // 15 cada tramo medía 25 px para 13 de alto (unos 27°) y salía una cinta;
+    // con 40 el tramo baja a 9 px y pasa de 50°.
+    readonly property int points: 20
 
     // Referencia móvil para aprovechar todo el alto. Medido en marcha, cava se
     // queda muy por debajo de 1 salvo en los golpes (con el volumen a 0.28, el
@@ -107,30 +109,29 @@ Item {
         // polígono. En silencio queda una línea fina en el centro en vez de
         // colapsar a nada.
         readonly property var outline: {
-            const lv = root.levels;
-            const n = root.points;
+            // Simetría izquierda-derecha, como hacía OkPanel: el espectro se
+            // pinta reflejado y luego normal. Convierte lo que si no es ruido
+            // asimétrico en una figura con eje, que se lee como forma y no como
+            // una silueta cualquiera.
+            const band = root.levels;
+            const lv = band.slice().reverse().concat(band);
+            const n = lv.length;
             const cy = height / 2;
             const minHalf = 0.75;
             const maxHalf = Math.max(minHalf, height / 2);
-            const step = n > 0 ? width / n : 0;
+            const step = n > 1 ? width / (n - 1) : 0;
             const top = [];
             const bottom = [];
 
-            // Cada banda es un diente: se parte de la línea central, se sube al
-            // pico en mitad del hueco y se vuelve a bajar. Encadenando puntos
-            // sin pasar por el centro las pendientes se funden y el conjunto se
-            // lee como una cinta ondulada en vez de como ángulos.
+            // Un vértice por banda, unidos en recto: la silueta sube y baja en
+            // ángulo. Lo que antes lo dejaba plano no era la forma sino el
+            // rango, que la referencia móvil ya corrige.
             for (let i = 0; i < n; i++) {
                 const half = minHalf + root.shape(lv[i] ?? 0) * (maxHalf - minHalf);
-                const peakX = (i + 0.5) * step;
 
-                top.push(Qt.point(i * step, cy - minHalf));
-                top.push(Qt.point(peakX, cy - half));
-                bottom.push(Qt.point(i * step, cy + minHalf));
-                bottom.push(Qt.point(peakX, cy + half));
+                top.push(Qt.point(i * step, cy - half));
+                bottom.push(Qt.point(i * step, cy + half));
             }
-            top.push(Qt.point(width, cy - minHalf));
-            bottom.push(Qt.point(width, cy + minHalf));
 
             const pts = top.concat(bottom.reverse());
             if (pts.length > 0)
