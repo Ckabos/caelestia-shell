@@ -42,16 +42,23 @@ C++ se instala en `/usr/lib/qt6/qml/Caelestia` (`setup.sh`).
 | `modules/bar/components/PentestStatus.qml` | chips de target, IPs y puertos |
 | barra horizontal | barra arriba, dashboard abajo, launcher a la izquierda |
 
-Los emojis no se portaron: `caelestia emoji -p` (de `caelestia-cli`) ya lo
-resuelve.
+Esta tabla es sólo el arranque del port. El inventario completo y al día está
+en [FUNCIONES.md](FUNCIONES.md): once paneles, diez widgets de barra, ocho
+servicios, doce scripts y las dos superficies sueltas (notas fijadas y
+anotación de pantalla).
+
+Lo de los emojis quedó al revés de lo previsto: se dijo que no haría falta
+portarlos porque `caelestia emoji -p` ya lo resolvía, y acabaron haciéndose
+como panel propio en `modules/emojis/`, con `Mod+.`.
 
 ### Pendiente
 
-1. **Probar el drawer de reverse shells** — está construido y registrado pero
-   nunca se ha abierto. Su atajo `Mod+R` sigue comentado en `keybinds.lua`.
-   Se abre a mano con
-   `qs -c caelestia ipc call drawers toggle revshells`.
-2. **Rebase sobre upstream** — el fork toca justo los archivos que upstream
+1. **Probar el drawer de reverse shells** — registrado y con `Mod+R` ya activo,
+   pero nunca ha generado un payload ni se ha comprobado el LHOST que detecta.
+2. **Probar la bóveda del portapapeles** — sigue vacía (0 entradas), así que ese
+   camino no se ha ejercitado nunca. La de OkPanel vivía en `~/.cache/ags/` y se
+   perdió.
+3. **Rebase sobre upstream** — el fork toca justo los archivos que upstream
    modifica más (la barra), así que `git rebase upstream/main` va a dar
    conflictos ahí.
 
