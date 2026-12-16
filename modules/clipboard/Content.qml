@@ -22,8 +22,11 @@ StyledRect {
 
     property string mode: "history"
 
-    implicitWidth: 640
-    implicitHeight: 460
+    // Con 640x460 las entradas largas se cortaban y las miniaturas de imagen
+    // dejaban sitio para muy pocas filas. En una pantalla de 1200 de alto
+    // sobra espacio: entre las dos barras quedan unos 1100.
+    implicitWidth: 920
+    implicitHeight: 700
 
     radius: Tokens.rounding.large
     color: Colours.palette.m3surfaceContainer
