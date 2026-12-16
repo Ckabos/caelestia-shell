@@ -25,7 +25,9 @@ import qs.services
 Item {
     id: root
 
-    readonly property int points: 15
+    // 24 rombos ocupan 567 px. El grupo de reproducción empieza sobre los 756,
+    // así que queda hueco de sobra; pasando de ~30 sí se juntarían.
+    readonly property int points: 24
 
     // Lado del cuadrado antes de girarlo; al girar 45° la diagonal es ese lado
     // por raíz de dos, que es lo que tiene que caber en el alto.
