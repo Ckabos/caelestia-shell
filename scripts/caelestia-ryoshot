@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+#
+# Lanza ryoshot, el editor de capturas portado de Ryoku.
+#
+# A diferencia de caelestia-annotate, aquí no se captura nada antes: ryoshot
+# trae su propia selección de región, pantalla o ventana, con redimensionado,
+# retardo y multi-monitor. El script sólo se ocupa del entorno.
+set -euo pipefail
+
+# Una instancia a la vez: toma la pantalla entera y el teclado en exclusiva, y
+# dos a la vez se pelean por el foco.
+pkill -f "qs -c ryoshot" 2>/dev/null || true
+
+# Guarda en Imágenes/Screenshots. Ryoshot mira XDG_PICTURES_DIR y, si no está
+# en el entorno (sólo vive en user-dirs.dirs, que lo leen las apps de escritorio
+# pero no un script), caería en ~/Pictures e iría dejando las capturas en una
+# carpeta distinta de la que usas.
+if [ -z "${XDG_PICTURES_DIR:-}" ] && [ -r "${XDG_CONFIG_HOME:-$HOME/.config}/user-dirs.dirs" ]; then
+    # shellcheck disable=SC1091
+    . "${XDG_CONFIG_HOME:-$HOME/.config}/user-dirs.dirs"
+    export XDG_PICTURES_DIR
+fi
+
+mkdir -p "${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
+
+exec qs -c ryoshot
