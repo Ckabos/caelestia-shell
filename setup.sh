@@ -58,6 +58,20 @@ mkdir -p "$HOME/.local/bin"
 for s in caelestia-reminder caelestia-network-speedtest caelestia-disk-speedtest caelestia-network-status caelestia-network-qr caelestia-network-password caelestia-agent-usage caelestia-dropbox-status caelestia-worldclock caelestia-pin caelestia-annotate caelestia-awake; do
   install -m755 "$SHELL_DIR/scripts/$s" "$HOME/.local/bin/$s" || warn "no se pudo instalar $s"
 done
+# El plugin se compila a mano, así que pacman no lo reconstruye cuando cambia
+# el soname de algo contra lo que enlaza. Pasó con libcava (.so.0 -> .so.1) y
+# dejó el panel sin arrancar. El hook lo revisa tras cada actualización de las
+# librerías implicadas, y sólo recompila si de verdad quedó roto.
+info "Instalando el hook que recompila el plugin tras actualizar"
+if sudo install -m755 "$SHELL_DIR/scripts/caelestia-rebuild-plugin" \
+       /usr/local/bin/caelestia-rebuild-plugin \
+   && sudo install -Dm644 "$SHELL_DIR/scripts/caelestia-plugin.hook" \
+       /etc/pacman.d/hooks/95-caelestia-plugin.hook; then
+  ok "hook instalado"
+else
+  warn "no se pudo instalar el hook; tocará recompilar a mano tras las actualizaciones"
+fi
+
 install -Dm644 "$SHELL_DIR/assets/emojis.json" \
   "${XDG_DATA_HOME:-$HOME/.local/share}/caelestia/emojis.json" \
   || warn "no se pudo instalar el catálogo de emojis"

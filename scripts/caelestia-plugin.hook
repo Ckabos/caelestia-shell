@@ -1,0 +1,35 @@
+# Recompila el plugin C++ de Caelestia cuando se actualiza alguna de las
+# librerías contra las que enlaza.
+#
+# El plugin se instala a mano, fuera de pacman, así que nadie lo reconstruye
+# cuando una de estas cambia de soname y el panel se queda sin arrancar.
+#
+# Instalar en /etc/pacman.d/hooks/95-caelestia-plugin.hook
+#
+# El script sólo actúa si encuentra librerías rotas de verdad, así que no
+# penaliza las actualizaciones en las que no pasa nada.
+
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = libcava-git
+Target = libcava
+Target = cava
+Target = aubio
+Target = sndio
+Target = qt6-base
+Target = qt6-declarative
+Target = quickshell
+Target = quickshell-git
+Target = qt6-m3shapes-git
+Target = libpipewire
+Target = pipewire
+
+[Action]
+Description = Revisando el plugin de Caelestia...
+When = PostTransaction
+Exec = /usr/local/bin/caelestia-rebuild-plugin
+Depends = cmake
+Depends = ninja
+Depends = coreutils
