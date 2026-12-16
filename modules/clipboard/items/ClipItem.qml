@@ -32,7 +32,17 @@ Item {
     onModelDataChanged: {
         thumbPath = "";
         const d = root.modelData;
-        if (!d || !d.isImage || !d.id)
+        if (!d || !d.isImage)
+            return;
+
+        // Los fijadores traen su archivo ya en disco: se usa tal cual, sin
+        // pasar por cliphist, que además ya no tiene esa entrada si rotó.
+        if (d.path) {
+            thumbPath = String(d.path);
+            return;
+        }
+
+        if (!d.id)
             return;
         const out = `${cacheDir}/${d.id}`;
         decodeProc.exec(["sh", "-c", `mkdir -p "$1" && [ -s "$1/$2" ] || cliphist decode "$2" > "$1/$2"`, "_", cacheDir, String(d.id)]);

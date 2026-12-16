@@ -51,6 +51,12 @@ Singleton {
 
     readonly property string pinFile: `${Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share"}/caelestia/pinned-clipboard.json`
 
+    // Las imágenes fijadas van a archivo aparte, no dentro del JSON. Meter los
+    // bytes como texto los destruye: StdioCollector los decodifica como UTF-8 y
+    // cada byte inválido acaba en U+FFFD, de modo que un PNG de 770 KiB se
+    // guardaba como 1,4 MB de basura que ya no era una imagen.
+    readonly property string pinImageDir: `${Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share"}/caelestia/pinned-images`
+
     signal copied(string what)
     signal failed(string reason)
 
@@ -93,9 +99,19 @@ Singleton {
 
     // ── Bóveda ──────────────────────────────────────────────────────────────
 
-    function pinEntry(id: string, label: string): void {
-        // Se resuelve el contenido real antes de guardarlo: la preview que
-        // muestra cliphist viene truncada y escapada.
+    function pinEntry(id: string, label: string, isImage: bool): void {
+        // Las imágenes se vuelcan a disco con redirección del shell, sin pasar
+        // por la salida del proceso: así los bytes llegan intactos.
+        if (isImage) {
+            const path = `${root.pinImageDir}/${id}`;
+            pinImageProc.pendingLabel = label;
+            pinImageProc.pendingPath = path;
+            pinImageProc.exec(["sh", "-c", `mkdir -p "$1" && cliphist decode "$2" > "$1/$2"`, "_", root.pinImageDir, String(id)]);
+            return;
+        }
+
+        // Para texto sí se resuelve el contenido real antes de guardarlo: la
+        // preview que muestra cliphist viene truncada y escapada.
         pinResolveProc.pendingLabel = label;
         pinResolveProc.exec(["cliphist", "decode", id]);
     }
@@ -110,13 +126,41 @@ Singleton {
         savePins();
     }
 
+    function addPinImage(label: string, path: string): void {
+        const next = pinned.slice();
+        next.push({
+            label: label,
+            path: path,
+            isImage: true
+        });
+        root.pinned = next;
+        savePins();
+    }
+
+    // Copia un fijador: si es imagen va desde su archivo, porque el contenido
+    // no cabe en el JSON sin romperse.
+    function copyPin(entry: var): void {
+        if (entry?.isImage && entry?.path) {
+            copyProc.exec(["sh", "-c", `wl-copy < "$1"`, "_", String(entry.path)]);
+            root.copied("imagen fijada");
+            return;
+        }
+        copyText(entry?.content ?? "");
+    }
+
     function removePin(index: int): void {
         if (index < 0 || index >= pinned.length)
             return;
+        const entry = pinned[index];
         const next = pinned.slice();
         next.splice(index, 1);
         root.pinned = next;
         savePins();
+
+        // Su archivo se va con ella: si no, el directorio crece con imágenes
+        // que ya no referencia nadie.
+        if (entry?.isImage && entry?.path)
+            delProc.exec(["rm", "-f", String(entry.path)]);
     }
 
     function savePins(): void {
@@ -210,6 +254,23 @@ Singleton {
                 else
                     root.failed("no se pudo leer la entrada");
             }
+        }
+    }
+
+    // Vuelca una imagen a su archivo de la bóveda. No lleva StdioCollector a
+    // propósito: la redirección la hace el shell, así que los bytes nunca pasan
+    // por una cadena de texto.
+    Process {
+        id: pinImageProc
+
+        property string pendingLabel: ""
+        property string pendingPath: ""
+
+        onExited: code => {
+            if (code === 0)
+                root.addPinImage(pinImageProc.pendingLabel, pinImageProc.pendingPath);
+            else
+                root.failed("no se pudo guardar la imagen");
         }
     }
 

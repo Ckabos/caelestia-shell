@@ -55,15 +55,20 @@ StyledListView {
         ClipItem {
             id: item
 
+            // La bóveda pasa su propia imagen por ruta: su contenido ya está en
+            // disco, así que no hay que decodificar nada. Antes forzaba
+            // isImage a false y por eso un fijador de imagen salía como una
+            // fila de texto con su alias, sin vista previa.
             modelData: root.mode === "vault" ? ({
                     id: "",
                     preview: row.modelData.label ?? "",
-                    isImage: false
+                    isImage: row.modelData.isImage ?? false,
+                    path: row.modelData.path ?? ""
                 }) : row.modelData
 
             onActivated: {
                 if (root.mode === "vault")
-                    Cliphist.copyText(row.modelData.content);
+                    Cliphist.copyPin(row.modelData);
                 else
                     Cliphist.copyEntry(row.modelData.id);
                 root.picked();
@@ -74,7 +79,7 @@ StyledListView {
                     return;
                 // El alias por defecto es la propia preview recortada; se
                 // renombra después desde la bóveda.
-                Cliphist.pinEntry(row.modelData.id, String(row.modelData.preview ?? "").slice(0, 40));
+                Cliphist.pinEntry(row.modelData.id, String(row.modelData.preview ?? "").slice(0, 40), row.modelData.isImage ?? false);
             }
 
             onDeleteRequested: {
