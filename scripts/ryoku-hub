@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#
+# Puente para ryoshot. El hub de Ryoku gestionaba sus ajustes y el atajo de
+# lanzamiento en desktop.json; aquí el atajo lo lleva Hyprland
+# (~/.config/hypr/conf/keybinds.lua, Mod+Print), así que no hay nada que
+# reasignar desde el editor.
+notify-send "Ryoshot" "El atajo se cambia en keybinds.lua de Hyprland, no desde aquí." 2>/dev/null || true
+exit 0

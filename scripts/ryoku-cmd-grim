@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#
+# Puente para ryoshot: espera el `ryoku-cmd-grim` de Ryoku, que es grim con
+# algún extra suyo. Las opciones que usa (-g región, -o salida) son de grim tal
+# cual, así que basta con reenviarlas.
+#
+# Se resuelve con un wrapper en vez de editar el QML para que ryoshot se pueda
+# volver a bajar de upstream sin rehacer el parche.
+exec grim "$@"

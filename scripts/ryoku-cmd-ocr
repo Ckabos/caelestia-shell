@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+#
+# Puente para ryoshot: OCR de una imagen con tesseract, dejando el texto en el
+# portapapeles.
+#
+#   ryoku-cmd-ocr --file <imagen>
+#
+# Los idiomas son spa+eng porque es con lo que trabajas; cámbialos con
+# OCR_LANGS si hiciera falta otro.
+set -euo pipefail
+
+file=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+    --file) file="${2:-}"; shift 2 ;;
+    *) shift ;;
+    esac
+done
+
+[ -r "$file" ] || { echo "ryoku-cmd-ocr: no se puede leer $file" >&2; exit 1; }
+
+langs="${OCR_LANGS:-spa+eng}"
+
+# Se escala al doble antes de reconocer. tesseract acierta bastante más con
+# texto grande, y el de una interfaz suele venir muy pequeño: con los píxeles
+# nativos se come caracteres.
+tmp=$(mktemp --suffix=.png)
+trap 'rm -f "$tmp"' EXIT
+magick "$file" -resize 200% "$tmp" 2>/dev/null || cp "$file" "$tmp"
+
+text=$(tesseract "$tmp" - -l "$langs" 2>/dev/null || true)
+
+if [ -z "${text//[[:space:]]/}" ]; then
+    notify-send "OCR" "No se reconoció texto en la imagen." 2>/dev/null || true
+    exit 1
+fi
+
+printf '%s' "$text" | wl-copy >/dev/null 2>&1
+lines=$(printf '%s' "$text" | wc -l)
+notify-send "OCR" "Texto copiado al portapapeles ($((lines + 1)) líneas)." 2>/dev/null || true

@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+#
+# Puente para ryoshot con el shell de Ryoku. Cubre los subcomandos que el
+# editor llama de verdad y avisa en los que no tienen equivalente aquí.
+#
+#   ryoku-shell clip-copy <mime> <archivo>   copia al portapapeles
+#   ryoku-shell sound shutter                sonido de obturador
+#   ryoku-shell record start --region --geometry <g>
+#   ryoku-shell hub open <sección>           ajustes (no existe aquí)
+set -euo pipefail
+
+cmd="${1:-}"
+shift || true
+
+case "$cmd" in
+clip-copy)
+    # <mime> <archivo>. Por archivo y no por tubería: el contenido es binario
+    # y pasarlo por una variable lo rompería.
+    mime="${1:-image/png}"
+    file="${2:-}"
+    [ -r "$file" ] || { echo "ryoku-shell: no se puede leer $file" >&2; exit 1; }
+    # Con la salida redirigida: wl-copy se queda de fondo como dueño de la
+    # selección y, si heredase stdout, quien llame a este script esperaría a
+    # que cerrara aunque el copiado ya esté hecho.
+    exec wl-copy -t "$mime" < "$file" >/dev/null 2>&1
+    ;;
+
+sound)
+    # Sin sonido propio de obturador en el sistema; se usa el de la campana.
+    # Falla en silencio a propósito: perder el sonido no debe tumbar la captura.
+    canberra-gtk-play -i camera-shutter 2>/dev/null \
+        || canberra-gtk-play -i bell 2>/dev/null \
+        || true
+    ;;
+
+record)
+    # ryoshot pide `record start --region --geometry <x,y WxH>`.
+    geometry=""
+    while [ $# -gt 0 ]; do
+        case "$1" in
+        --geometry) geometry="${2:-}"; shift 2 ;;
+        *) shift ;;
+        esac
+    done
+
+    if ! command -v wf-recorder >/dev/null 2>&1; then
+        notify-send "Ryoshot" "Falta wf-recorder para grabar.\nInstálalo con: sudo pacman -S wf-recorder" 2>/dev/null || true
+        echo "ryoku-shell: falta wf-recorder" >&2
+        exit 1
+    fi
+
+    out="${XDG_VIDEOS_DIR:-$HOME/Vídeos}/$(date +%Y-%m-%d_%H-%M-%S).mp4"
+    mkdir -p "$(dirname "$out")"
+
+    # Una grabación a la vez; parar es mandarle SIGINT para que cierre el mp4.
+    pkill -INT -x wf-recorder 2>/dev/null && exit 0
+
+    if [ -n "$geometry" ]; then
+        exec wf-recorder -g "$geometry" -f "$out"
+    fi
+    exec wf-recorder -f "$out"
+    ;;
+
+hub)
+    # El panel de ajustes de Ryoku no existe aquí. Se avisa en vez de callar,
+    # para que no parezca que el botón está roto.
+    notify-send "Ryoshot" "Los ajustes de Ryoku no están en este sistema." 2>/dev/null || true
+    ;;
+
+*)
+    echo "ryoku-shell: subcomando no soportado: $cmd" >&2
+    exit 1
+    ;;
+esac
