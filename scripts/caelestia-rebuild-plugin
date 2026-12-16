@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+#
+# Recompila e instala el plugin C++ cuando una actualización deja colgadas las
+# librerías contra las que estaba enlazado.
+#
+# El plugin se compila a mano, así que pacman no sabe que existe y no lo
+# reconstruye cuando cambia el soname de algo (libcava pasó de .so.0 a .so.1 y
+# dejó el panel sin arrancar). Esto cubre ese hueco.
+#
+#   caelestia-rebuild-plugin            recompila sólo si está roto
+#   caelestia-rebuild-plugin --force    recompila siempre
+#
+# Lo normal es que lo lance el hook de pacman, pero también sirve a mano.
+
+set -euo pipefail
+
+PLUGIN=/usr/lib/qt6/qml/Caelestia/Services/libcaelestia-servicesplugin.so
+
+msg() { printf '  %s\n' "$*"; }
+
+# El repo es a donde apunta el symlink de configuración del usuario, así que no
+# hay que codificar ninguna ruta: vale para cualquier cuenta.
+find_repo() {
+    local home link target
+    for home in /home/*; do
+        link="$home/.config/quickshell/caelestia"
+        [ -L "$link" ] || continue
+        target=$(readlink -f "$link") || continue
+        if [ -f "$target/CMakeLists.txt" ]; then
+            printf '%s\n' "$target"
+            return 0
+        fi
+    done
+    return 1
+}
+
+if ! REPO=$(find_repo); then
+    msg "No se encontró el repo del shell; no hay nada que recompilar."
+    exit 0
+fi
+
+OWNER=$(stat -c %U "$REPO")
+
+# Sin --force sólo se actúa si de verdad falta alguna librería. Recompilar en
+# cada actualización de Qt sería lento y casi siempre innecesario.
+if [ "${1:-}" != "--force" ]; then
+    if [ ! -f "$PLUGIN" ]; then
+        msg "El plugin no está instalado; se compila."
+    elif ldd "$PLUGIN" 2>/dev/null | grep -q 'not found'; then
+        msg "El plugin tiene librerías rotas:"
+        ldd "$PLUGIN" 2>/dev/null | grep 'not found' | sed 's/^/    /'
+    else
+        msg "El plugin está sano; no se recompila."
+        exit 0
+    fi
+fi
+
+msg "Recompilando en $REPO (como $OWNER)..."
+
+# La compilación va con el usuario dueño del repo: si la hiciera root, los
+# artefactos de build quedarían suyos y luego el usuario no podría recompilar.
+if [ "$(id -u)" -eq 0 ]; then
+    runuser -u "$OWNER" -- cmake -B "$REPO/build" -S "$REPO" -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/ >/dev/null
+    runuser -u "$OWNER" -- cmake --build "$REPO/build" >/dev/null
+    cmake --install "$REPO/build" >/dev/null
+else
+    cmake -B "$REPO/build" -S "$REPO" -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/ >/dev/null
+    cmake --build "$REPO/build" >/dev/null
+    sudo cmake --install "$REPO/build" >/dev/null
+fi
+
+if ldd "$PLUGIN" 2>/dev/null | grep -q 'not found'; then
+    msg "AVISO: sigue habiendo librerías sin resolver:"
+    ldd "$PLUGIN" 2>/dev/null | grep 'not found' | sed 's/^/    /'
+    msg "Puede que falte reconstruir antes el paquete que las provee (libcava-git, aubio...)."
+    exit 1
+fi
+
+msg "Plugin reinstalado. Reinicia el panel con: caelestia shell -r"
