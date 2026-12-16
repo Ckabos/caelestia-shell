@@ -43,20 +43,96 @@ StyledRect {
         anchors.margins: Tokens.padding.extraLarge
         spacing: Tokens.spacing.medium
 
-        Row {
+        Item {
             width: parent.width
-            spacing: Tokens.spacing.medium
+            implicitHeight: tabs.implicitHeight
 
-            Tab {
-                label: "Historial"
-                active: root.mode === "history"
-                onPicked: root.mode = "history"
+            Row {
+                id: tabs
+
+                anchors.left: parent.left
+                spacing: Tokens.spacing.medium
+
+                Tab {
+                    label: "Historial"
+                    active: root.mode === "history"
+                    onPicked: root.mode = "history"
+                }
+
+                Tab {
+                    label: `Bóveda (${Cliphist.pinned.length})`
+                    active: root.mode === "vault"
+                    onPicked: root.mode = "vault"
+                }
             }
 
-            Tab {
-                label: `Bóveda (${Cliphist.pinned.length})`
-                active: root.mode === "vault"
-                onPicked: root.mode = "vault"
+            // Vacía el historial de cliphist. La bóveda no se toca: vive en su
+            // propio JSON y sus imágenes en otra carpeta, así que `cliphist
+            // wipe` no la alcanza.
+            StyledRect {
+                id: wipeBtn
+
+                // El primer clic arma y el segundo borra. Sin esto, un clic de
+                // más en la esquina se lleva el historial entero sin vuelta
+                // atrás.
+                property bool armed: false
+
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+
+                implicitWidth: wipeRow.implicitWidth + Tokens.padding.large * 2
+                implicitHeight: wipeRow.implicitHeight + Tokens.padding.small * 2
+                radius: Tokens.rounding.full
+
+                color: wipeBtn.armed ? Colours.palette.m3error : Colours.palette.m3surfaceContainerHigh
+                opacity: root.mode === "history" ? 1 : 0.4
+
+                Behavior on color {
+                    CAnim {}
+                }
+
+                Timer {
+                    id: disarm
+
+                    interval: 3000
+                    onTriggered: wipeBtn.armed = false
+                }
+
+                Row {
+                    id: wipeRow
+
+                    anchors.centerIn: parent
+                    spacing: Tokens.spacing.small
+
+                    MaterialIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "delete_sweep"
+                        color: wipeBtn.armed ? Colours.palette.m3onError : Colours.palette.m3onSurfaceVariant
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: wipeBtn.armed ? "¿Seguro?" : "Vaciar historial"
+                        color: wipeBtn.armed ? Colours.palette.m3onError : Colours.palette.m3onSurfaceVariant
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    enabled: root.mode === "history"
+
+                    onClicked: {
+                        if (wipeBtn.armed) {
+                            wipeBtn.armed = false;
+                            disarm.stop();
+                            Cliphist.wipe();
+                        } else {
+                            wipeBtn.armed = true;
+                            disarm.restart();
+                        }
+                    }
+                }
             }
         }
 
