@@ -35,7 +35,7 @@ PathView {
         // que la tira crecía hasta llenar la pantalla. Se acota a dos tercios
         // del ancho para que siga pareciendo un panel.
         const available = screen.width - Config.border.rounding * 4 - (barMargins + outerMargins) * 2;
-        const maxWidth = Math.min(available, screen.width * 0.66);
+        const maxWidth = Math.min(available, screen.width * 0.42);
 
         if (maxWidth <= 0)
             return 0;
