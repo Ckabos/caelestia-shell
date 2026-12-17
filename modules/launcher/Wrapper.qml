@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Caelestia.Config
 import qs.components
+import qs.services
 import qs.modules.launcher.services
 
 Item {
@@ -26,10 +27,14 @@ Item {
     property real offsetScale: shouldBeActive ? 0 : 1
 
     onShouldBeActiveChanged: {
-        if (shouldBeActive)
+        if (shouldBeActive) {
             implicitWidth = Qt.binding(() => content.implicitWidth || 630);
-        else
+            // Se mira antes de que Content lo consuma, para colocar el panel ya
+            // en su sitio en lugar de moverlo cuando aparece.
+            seededWallpaper = LauncherPrefill.pending.startsWith(`${Config.launcher.actionPrefix}wallpaper`);
+        } else {
             implicitWidth = implicitWidth; // Break binding during close anim
+        }
     }
 
     visible: offsetScale < 1
@@ -40,12 +45,21 @@ Item {
 
     // Las apps salen a la izquierda, como siempre; el carrusel de fondos se
     // centra. Se mueve con el margen y no cambiando el anclaje: alternar
-    // anchors en caliente da saltos, y así la transición se puede animar.
-    readonly property bool wallpaperMode: (content.item as Content)?.wallpaperMode ?? false
+    // anchors en caliente da saltos.
+    //
+    // El modo se adelanta mirando el texto que sembró el atajo, porque
+    // `Content` todavía no existe cuando el panel empieza a aparecer: leyendo
+    // sólo de él, se abría a la izquierda y se deslizaba al centro a la vista.
+    property bool seededWallpaper: false
+
+    readonly property bool wallpaperMode: content.item ? ((content.item as Content).wallpaperMode ?? false) : seededWallpaper
 
     anchors.leftMargin: wallpaperMode ? Math.max(0, (parent.width - implicitWidth) / 2) : 0
 
+    // Sólo anima el cambio de modo con el panel ya abierto. Durante la
+    // apertura la posición debe quedar puesta de una vez, sin recorrido.
     Behavior on anchors.leftMargin {
+        enabled: root.offsetScale === 0
         Anim {}
     }
     implicitHeight: content.implicitHeight
