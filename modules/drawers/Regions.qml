@@ -110,6 +110,10 @@ Region {
     }
 
     R {
+        panel: root.panels.songrec
+    }
+
+    R {
         panel: root.panels.keybinds
     }
 

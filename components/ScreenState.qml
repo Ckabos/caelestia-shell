@@ -24,6 +24,7 @@ PersistentProperties {
     property bool dropbox
     property bool worldclock
     property bool keybinds
+    property bool songrec
     property bool emojis
     property bool clipboard
 

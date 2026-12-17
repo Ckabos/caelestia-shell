@@ -5,6 +5,7 @@
 #   caelestia-songrec           escucha la salida de audio
 #   caelestia-songrec -s input  escucha el micrófono
 #   caelestia-songrec -t 45     cuánto insistir, en segundos (por defecto 30)
+#   caelestia-songrec -j        salida JSON y sin notificaciones (para el panel)
 #
 # Adaptado del flujo de iNiR (snowarch). Graba del monitor de la salida y cada
 # pocos segundos le pregunta a songrec, hasta que acierta o se agota el tiempo:
@@ -16,17 +17,19 @@ set -euo pipefail
 INTERVALO=3
 DURACION=30
 FUENTE="monitor"
+JSON=0
 
-while getopts "i:t:s:" opt; do
+while getopts "i:t:s:j" opt; do
     case $opt in
     i) INTERVALO=$OPTARG ;;
     t) DURACION=$OPTARG ;;
     s) FUENTE=$OPTARG ;;
+    j) JSON=1 ;;
     *) echo "uso: caelestia-songrec [-i seg] [-t seg] [-s monitor|input]" >&2; exit 1 ;;
     esac
 done
 
-aviso() { notify-send -i audio-headphones "Reconocer música" "$1" 2>/dev/null || true; }
+aviso() { [ "$JSON" = "1" ] && return 0; notify-send -i audio-headphones "Reconocer música" "$1" 2>/dev/null || true; }
 
 for bin in songrec parec ffmpeg pactl jq; do
     command -v "$bin" >/dev/null || {
@@ -70,6 +73,7 @@ while true; do
 
     if [ $(( $(date +%s) - inicio )) -ge "$DURACION" ]; then
         aviso "No se reconoció ninguna canción."
+        [ "$JSON" = "1" ] && printf '{"ok":false}\n'
         exit 1
     fi
 
@@ -86,8 +90,12 @@ while true; do
 
     if [ -n "$titulo" ]; then
         printf '%s — %s' "$titulo" "$artista" | wl-copy >/dev/null 2>&1 || true
-        notify-send -i audio-headphones "$titulo" "$artista — copiado al portapapeles" 2>/dev/null || true
-        printf '%s — %s\n' "$titulo" "$artista"
+        if [ "$JSON" = "1" ]; then
+            jq -n --arg t "$titulo" --arg a "$artista" '{ok:true, titulo:$t, artista:$a}'
+        else
+            notify-send -i audio-headphones "$titulo" "$artista — copiado al portapapeles" 2>/dev/null || true
+            printf '%s — %s\n' "$titulo" "$artista"
+        fi
         exit 0
     fi
 done
