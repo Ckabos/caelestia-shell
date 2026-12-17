@@ -49,7 +49,10 @@ Item {
 
             PropertyChanges {
                 root.implicitWidth: Math.max(root.Tokens.sizes.launcher.itemWidth * 1.2, wallpaperList.implicitWidth)
-                root.implicitHeight: root.Tokens.sizes.launcher.wallpaperHeight
+                // Se ajusta al alto real de una miniatura en vez de usar el
+                // token suelto, que no guardaba relación con el ancho y dejaba
+                // hueco oscuro alrededor de la fila.
+                root.implicitHeight: wallpaperList.item ? (wallpaperList.item as WallpaperList).implicitHeight : root.Tokens.sizes.launcher.wallpaperHeight
                 wallpaperList.active: true
             }
         }

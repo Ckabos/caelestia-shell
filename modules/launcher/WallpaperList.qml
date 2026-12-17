@@ -80,6 +80,14 @@ PathView {
         screenState: root.screenState
     }
 
+    // Alto real de una miniatura, para que el panel se ajuste al contenido.
+    // El contenedor usaba el token `wallpaperHeight`, suelto y sin relación con
+    // `wallpaperWidth`, del que sí depende la imagen (16:9). Al tocar uno sin
+    // el otro sobraba hueco oscuro alrededor de la fila.
+    readonly property int itemHeight: Tokens.sizes.launcher.wallpaperWidth / 16 * 9 + Tokens.sizes.launcher.wallpaperWidth * 0.1 + Tokens.spacing.extraSmall + Tokens.padding.large + Tokens.padding.medium
+
+    implicitHeight: itemHeight
+
     path: Path {
         startY: root.height / 2
 
