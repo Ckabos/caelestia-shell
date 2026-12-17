@@ -14,8 +14,9 @@ https://github.com/user-attachments/assets/0840f496-575c-4ca6-83a8-87bb01a85c5f
 
 > [!NOTE]
 > Este es un fork. El README de abajo es el de upstream y no recoge nada de lo
-> añadido aquí: barra horizontal en dos piezas, once paneles propios, diez
-> widgets, notas fijadas, anotación de pantalla e interfaz en español.
+> añadido aquí: barra horizontal en dos piezas, trece paneles propios, diez
+> widgets, editor de capturas, reconocimiento de música, hoja de atajos, notas
+> fijadas e interfaz en español.
 >
 > - **[FUNCIONES.md](FUNCIONES.md)** — qué hay y con qué atajo se abre
 > - **[PORTING.md](PORTING.md)** — por qué un fork y cómo rebasarlo
