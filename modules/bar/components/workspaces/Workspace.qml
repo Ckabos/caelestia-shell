@@ -119,6 +119,14 @@ Item {
                 const ws = Hypr.workspaceByAddress(root.ws);
                 const wsName = !ws || Number.isInteger(Number(root.ws)) ? root.ws : Hypr.trimWsName(ws.name)[0];
 
+                // Numerales japoneses para los escritorios del 1 al 10. Más
+                // allá del 10 se compondrían (十一, 十二…) y no caben en el
+                // hueco, así que a partir de ahí se deja el número.
+                const kanji = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+                const num = Number(wsName);
+                if (Number.isInteger(num) && num >= 1 && num <= 10)
+                    return kanji[num - 1];
+
                 const capitalisation = Config.bar.workspaces.capitalisation;
                 if (capitalisation === BarWorkspaceCapitalisation.Upper)
                     return String(wsName).toUpperCase();
