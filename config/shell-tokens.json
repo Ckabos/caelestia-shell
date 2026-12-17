@@ -2,6 +2,10 @@
     "sizes": {
         "bar": {
             "innerWidth": 30
+        },
+        "launcher": {
+            "wallpaperWidth": 210,
+            "wallpaperHeight": 140
         }
     }
 }
