@@ -126,9 +126,11 @@ Item {
         screenState: root.screenState
         panels: root
 
-        // Centrado abajo en vez de pegado a la izquierda: el carrusel de fondos
-        // puede repartirse a ambos lados y caben bastantes más a la vista.
-        anchors.horizontalCenter: parent.horizontalCenter
+        // Anclado abajo a la izquierda. En modo fondos se desplaza al centro
+        // con un margen (ver Wrapper): el carrusel se reparte a ambos lados y
+        // caben bastantes más, mientras que la lista de apps se queda donde
+        // estaba.
+        anchors.left: parent.left
         anchors.bottom: parent.bottom
     }
 

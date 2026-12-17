@@ -33,10 +33,21 @@ Item {
     }
 
     visible: offsetScale < 1
-    // Centrado abajo: se esconde deslizándose hacia abajo. El fondo (PanelBg)
-    // sigue la geometría del panel, no su opacidad, así que si el panel no se
-    // aparta queda su rectángulo pintado en pantalla.
+    // Se esconde deslizándose hacia abajo. El fondo (PanelBg) sigue la
+    // geometría del panel, no su opacidad, así que si el panel no se aparta
+    // queda su rectángulo pintado en pantalla.
     anchors.bottomMargin: (-implicitHeight - 5) * offsetScale
+
+    // Las apps salen a la izquierda, como siempre; el carrusel de fondos se
+    // centra. Se mueve con el margen y no cambiando el anclaje: alternar
+    // anchors en caliente da saltos, y así la transición se puede animar.
+    readonly property bool wallpaperMode: (content.item as Content)?.wallpaperMode ?? false
+
+    anchors.leftMargin: wallpaperMode ? Math.max(0, (parent.width - implicitWidth) / 2) : 0
+
+    Behavior on anchors.leftMargin {
+        Anim {}
+    }
     implicitHeight: content.implicitHeight
     implicitWidth: content.implicitWidth || 630 // Hard coded fallback for first open
     opacity: 1 - offsetScale

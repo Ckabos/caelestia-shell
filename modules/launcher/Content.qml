@@ -16,6 +16,10 @@ Item {
     required property var panels
     required property real maxHeight
 
+    // Lo consulta el Wrapper para decidir dónde colocarse: la lista de apps se
+    // abre a la izquierda y el carrusel de fondos centrado.
+    readonly property bool wallpaperMode: list.showWallpapers
+
     readonly property int padding: Tokens.padding.large
     readonly property int rounding: Tokens.rounding.extraLarge
 
