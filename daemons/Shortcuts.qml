@@ -141,8 +141,19 @@ Scope {
         function openWith(search: string): void {
             if (root.hasFullscreen)
                 return;
+
+            // Alterna, como el resto de atajos de paneles. Abriendo siempre, la
+            // misma tecla no cerraba y había que salir con Escape dos veces
+            // (la primera sólo borra el texto), que se siente como que se queda
+            // trabado.
+            const screenState = ShellState.forActive();
+            if (screenState.launcher) {
+                screenState.launcher = false;
+                return;
+            }
+
             LauncherPrefill.pending = search;
-            ShellState.forActive().launcher = true;
+            screenState.launcher = true;
         }
 
         target: "drawers"

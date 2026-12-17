@@ -59,7 +59,20 @@ record)
     mkdir -p "$(dirname "$out")"
 
     # Una grabación a la vez; parar es mandarle SIGINT para que cierre el mp4.
-    pkill -INT -x wf-recorder 2>/dev/null && exit 0
+    #
+    # Avisar no es un adorno: sin aviso no se distingue "ha empezado a grabar"
+    # de "el atajo no hace nada", y es facilísimo dejarla corriendo horas
+    # creyendo que no funcionó.
+    if pkill -INT -x wf-recorder 2>/dev/null; then
+        sleep 1
+        last=$(ls -t "$(dirname "$out")"/*_record.mp4 2>/dev/null | head -1)
+        if [ -n "$last" ]; then
+            notify-send -i media-record "Grabación detenida" "$(basename "$last") — $(du -h "$last" 2>/dev/null | cut -f1)" 2>/dev/null || true
+        else
+            notify-send -i media-record "Grabación detenida" 2>/dev/null || true
+        fi
+        exit 0
+    fi
 
     if [ -n "$geometry" ]; then
         exec wf-recorder -g "$geometry" -f "$out"
@@ -69,6 +82,9 @@ record)
     # wf-recorder pregunta por consola y, lanzado desde un atajo, no hay nadie
     # que conteste y aborta con "Failed to select output".
     mon=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused) | .name' 2>/dev/null || true)
+
+    notify-send -i media-record "Grabando" "Pulsa Mod+G otra vez para parar." 2>/dev/null || true
+
     if [ -n "$mon" ]; then
         exec wf-recorder -o "$mon" -f "$out"
     fi
