@@ -32,10 +32,11 @@ PathView {
         // El descuento de barMargins viene de la barra vertical de upstream,
         // donde la barra ocupa un lateral entero. Aquí es horizontal: define
         // alto y no ancho, así que implicitWidth vale 0 y no resta nada, con lo
-        // que la tira crecía hasta llenar la pantalla. Se acota a dos tercios
-        // del ancho para que siga pareciendo un panel.
+        // que la tira crecía hasta llenar la pantalla. Se acota a una parte del
+        // ancho para que siga pareciendo un panel; ahora que va centrado abajo
+        // puede ocupar más sin quedar descolgado a un lado.
         const available = screen.width - Config.border.rounding * 4 - (barMargins + outerMargins) * 2;
-        const maxWidth = Math.min(available, screen.width * 0.40);
+        const maxWidth = Math.min(available, screen.width * 0.78);
 
         if (maxWidth <= 0)
             return 0;

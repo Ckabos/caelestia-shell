@@ -33,10 +33,10 @@ Item {
     }
 
     visible: offsetScale < 1
-    // Anclado a la izquierda: se esconde deslizándose hacia la izquierda. El
-    // fondo (PanelBg) sigue la geometría del panel, no su opacidad, así que si
-    // el panel no se aparta queda su rectángulo pintado en pantalla.
-    anchors.leftMargin: (-implicitWidth - 5) * offsetScale
+    // Centrado abajo: se esconde deslizándose hacia abajo. El fondo (PanelBg)
+    // sigue la geometría del panel, no su opacidad, así que si el panel no se
+    // aparta queda su rectángulo pintado en pantalla.
+    anchors.bottomMargin: (-implicitHeight - 5) * offsetScale
     implicitHeight: content.implicitHeight
     implicitWidth: content.implicitWidth || 630 // Hard coded fallback for first open
     opacity: 1 - offsetScale

@@ -28,10 +28,14 @@ Region {
         height: panel.height * (1 - root.panels.dashboard.offsetScale) + root.borderThickness
     }
 
+    // El lanzador ya no se esconde hacia la izquierda sino hacia abajo, así que
+    // la zona que acepta clics tiene que encoger por abajo y no por el lado:
+    // con la regla anterior se quedaba recogiendo pulsaciones donde ya no hay
+    // panel mientras se cierra.
     R {
         panel: root.panels.launcher
-        x: 0
-        width: panel.width * (1 - root.panels.launcher.offsetScale) + root.borderThickness
+        y: root.win.height - height
+        height: panel.height * (1 - root.panels.launcher.offsetScale) + root.borderThickness
     }
 
     R {
