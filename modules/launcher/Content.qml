@@ -107,7 +107,18 @@ Item {
             }
         }
 
-        Component.onCompleted: forceActiveFocus()
+        Component.onCompleted: {
+            forceActiveFocus();
+
+            // Si un atajo dejó una búsqueda sembrada, se recoge aquí. `take()`
+            // la borra al leerla, así la siguiente apertura normal del lanzador
+            // sale en blanco.
+            const seeded = LauncherPrefill.take();
+            if (seeded) {
+                text = seeded;
+                cursorPosition = text.length;
+            }
+        }
 
         Connections {
             function onLauncherChanged(): void {

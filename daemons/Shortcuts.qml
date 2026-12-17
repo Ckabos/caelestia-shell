@@ -135,6 +135,16 @@ Scope {
             return screenState[drawer] ? "1" : "0";
         }
 
+        // Abre el lanzador con la búsqueda ya escrita. El selector de fondos no
+        // es un panel propio: se llega a él escribiendo ">wallpaper " dentro del
+        // lanzador, así que un atajo directo tiene que sembrar ese texto.
+        function openWith(search: string): void {
+            if (root.hasFullscreen)
+                return;
+            LauncherPrefill.pending = search;
+            ShellState.forActive().launcher = true;
+        }
+
         target: "drawers"
     }
 
