@@ -137,6 +137,10 @@ Item {
             color: root.fgColour
             verticalAlignment: Qt.AlignVCenter
             font.family: Tokens.font.workspaces
+            // Un kanji tiene bastantes más trazos que un dígito en el mismo
+            // cuerpo, así que al tamaño heredado se leían apretados. Sale del
+            // token y no de un número fijo para que siga la fuente del resto.
+            font.pointSize: Math.round(Tokens.font.body.medium.pointSize * 1.35)
         }
     }
 
