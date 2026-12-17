@@ -12,6 +12,7 @@ import qs.modules.dropbox as DropboxPanel
 import qs.modules.clipboard as ClipboardPanel
 import qs.modules.emojis as EmojisPanel
 import qs.modules.worldclock as WorldClockPanel
+import qs.modules.keybinds as KeybindsPanel
 import qs.modules.tailscale as TailscalePanel
 import qs.modules.wifiqr as WifiQrPanel
 import qs.modules.revshells as RevShellsPanel
@@ -47,6 +48,7 @@ Item {
     readonly property alias tailscale: tailscale
     readonly property alias dropbox: dropbox
     readonly property alias worldclock: worldclock
+    readonly property alias keybinds: keybinds
     readonly property alias emojis: emojis
     readonly property alias clipboard: clipboard
     readonly property alias revshells: revshells
@@ -183,6 +185,15 @@ Item {
 
     WorldClockPanel.Wrapper {
         id: worldclock
+
+        screenState: root.screenState
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+    }
+
+    KeybindsPanel.Wrapper {
+        id: keybinds
 
         screenState: root.screenState
 

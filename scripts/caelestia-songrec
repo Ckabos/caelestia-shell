@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+#
+# Identifica la canción que está sonando, al estilo Shazam.
+#
+#   caelestia-songrec           escucha la salida de audio
+#   caelestia-songrec -s input  escucha el micrófono
+#   caelestia-songrec -t 45     cuánto insistir, en segundos (por defecto 30)
+#
+# Adaptado del flujo de iNiR (snowarch). Graba del monitor de la salida y cada
+# pocos segundos le pregunta a songrec, hasta que acierta o se agota el tiempo:
+# con dos segundos de audio rara vez hay match, con diez casi siempre.
+#
+# El audio sale del equipo: songrec consulta la huella acústica contra Shazam.
+set -euo pipefail
+
+INTERVALO=3
+DURACION=30
+FUENTE="monitor"
+
+while getopts "i:t:s:" opt; do
+    case $opt in
+    i) INTERVALO=$OPTARG ;;
+    t) DURACION=$OPTARG ;;
+    s) FUENTE=$OPTARG ;;
+    *) echo "uso: caelestia-songrec [-i seg] [-t seg] [-s monitor|input]" >&2; exit 1 ;;
+    esac
+done
+
+aviso() { notify-send -i audio-headphones "Reconocer música" "$1" 2>/dev/null || true; }
+
+for bin in songrec parec ffmpeg pactl jq; do
+    command -v "$bin" >/dev/null || {
+        aviso "Falta $bin. Instálalo con: sudo pacman -S songrec"
+        echo "caelestia-songrec: falta $bin" >&2
+        exit 1
+    }
+done
+
+if [ "$FUENTE" = "monitor" ]; then
+    # El monitor de la salida es lo que de verdad suena, sea Spotify o un
+    # vídeo del navegador.
+    ORIGEN="$(pactl get-default-sink).monitor"
+else
+    ORIGEN=$(pactl info 2>/dev/null | awk '/Default Source:/{print $3}')
+fi
+
+if [ -z "$ORIGEN" ] || ! pactl list short sources 2>/dev/null | grep -q "$ORIGEN"; then
+    aviso "No se encontró la fuente de audio."
+    exit 1
+fi
+
+dir=$(mktemp -d -t caelestia-songrec-XXXXXX)
+raw="$dir/audio.raw"
+mp3="$dir/audio.mp3"
+
+limpiar() {
+    pkill -P $$ parec >/dev/null 2>&1 || true
+    rm -rf "$dir"
+}
+trap limpiar EXIT
+
+aviso "Escuchando…"
+
+parec --device="$ORIGEN" --format=s16le --rate=44100 --channels=2 > "$raw" &
+grabando=$!
+
+inicio=$(date +%s)
+while true; do
+    sleep "$INTERVALO"
+
+    if [ $(( $(date +%s) - inicio )) -ge "$DURACION" ]; then
+        aviso "No se reconoció ninguna canción."
+        exit 1
+    fi
+
+    kill -0 "$grabando" 2>/dev/null || { aviso "La grabación se interrumpió."; exit 1; }
+
+    ffmpeg -f s16le -ar 44100 -ac 2 -i "$raw" -acodec libmp3lame -y \
+        -hide_banner -loglevel error "$mp3" 2>/dev/null || continue
+
+    json=$(songrec recognize -j "$mp3" 2>/dev/null || true)
+    [ -n "$json" ] || continue
+
+    titulo=$(printf '%s' "$json" | jq -r '.track.title // empty' 2>/dev/null || true)
+    artista=$(printf '%s' "$json" | jq -r '.track.subtitle // empty' 2>/dev/null || true)
+
+    if [ -n "$titulo" ]; then
+        printf '%s — %s' "$titulo" "$artista" | wl-copy >/dev/null 2>&1 || true
+        notify-send -i audio-headphones "$titulo" "$artista — copiado al portapapeles" 2>/dev/null || true
+        printf '%s — %s\n' "$titulo" "$artista"
+        exit 0
+    fi
+done

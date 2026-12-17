@@ -110,6 +110,10 @@ Region {
     }
 
     R {
+        panel: root.panels.keybinds
+    }
+
+    R {
         panel: root.panels.worldclock
     }
 
