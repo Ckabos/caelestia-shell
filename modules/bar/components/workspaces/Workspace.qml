@@ -140,9 +140,10 @@ Item {
             // Un kanji tiene bastantes más trazos que un dígito en el mismo
             // cuerpo, así que al tamaño heredado se leían apretados. Sale del
             // token y no de un número fijo para que siga la fuente del resto.
-            // 1.18 es el término medio: a 1.35 se comían la barra y al tamaño
-            // heredado quedaban apretados.
-            font.pointSize: Math.round(Tokens.font.body.medium.pointSize * 1.18)
+            // Va en píxeles y no en puntos: en puntos el salto mínimo es 1 y
+            // entre 14 y 15 no hay nada, que es justo donde está el punto
+            // bueno. 19 px queda entre esos dos.
+            font.pixelSize: Math.round(Tokens.font.body.medium.pointSize * 1.36)
         }
     }
 
