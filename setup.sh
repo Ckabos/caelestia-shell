@@ -55,7 +55,7 @@ ok "plugin instalado"
 # así que sin esto los paneles abren pero no hacen nada.
 info "Instalando scripts auxiliares"
 mkdir -p "$HOME/.local/bin"
-for s in caelestia-reminder caelestia-network-speedtest caelestia-disk-speedtest caelestia-network-status caelestia-network-qr caelestia-network-password caelestia-agent-usage caelestia-dropbox-status caelestia-worldclock caelestia-pin caelestia-annotate caelestia-awake caelestia-ryoshot caelestia-songrec caelestia-keybinds ryoku-cmd-grim ryoku-cmd-ocr ryoku-cmd-google-lens ryoku-shell ryoku-hub; do
+for s in caelestia-reminder caelestia-network-speedtest caelestia-disk-speedtest caelestia-network-status caelestia-network-qr caelestia-network-password caelestia-agent-usage caelestia-dropbox-status caelestia-worldclock caelestia-pin caelestia-annotate caelestia-awake caelestia-ryoshot caelestia-songrec caelestia-keybinds caelestia-reload ryoku-cmd-grim ryoku-cmd-ocr ryoku-cmd-google-lens ryoku-shell ryoku-hub; do
   install -m755 "$SHELL_DIR/scripts/$s" "$HOME/.local/bin/$s" || warn "no se pudo instalar $s"
 done
 # El plugin se compila a mano, así que pacman no lo reconstruye cuando cambia
@@ -85,6 +85,8 @@ ln -sfn "$SHELL_DIR/annotate" "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/anno
   || warn "no se pudo enlazar el editor de anotaciones"
 ln -sfn "$SHELL_DIR/ryoshot" "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/ryoshot" \
   || warn "no se pudo enlazar ryoshot"
+ln -sfn "$SHELL_DIR/reloadcover" "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/reloadcover" \
+  || warn "no se pudo enlazar la cortina de recarga"
 ok "scripts instalados"
 
 cat <<EOF

@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+#
+# Reinicia el panel detrás de una cortina, para no enseñar el escritorio
+# desnudo mientras arranca.
+#
+#   caelestia-reload
+#
+# Adaptado de reload-cover (Ryoku). Allí lo coordinaba su supervisor con
+# variables de entorno; aquí las fases se pasan por un archivo que la cortina
+# vigila con FileView.
+#
+# Si algo falla, el panel se reinicia igual y la cortina se abre sola: nunca
+# debe quedarse la pantalla tapada por un fallo de este script.
+set -uo pipefail
+
+dir="${XDG_RUNTIME_DIR:-/tmp}/caelestia/reload-cover"
+fase="$dir/phase"
+mkdir -p "$dir"
+
+fijar() { printf '%s' "$1" > "$fase"; }
+
+# Abre el diafragma, espera a que acabe la animacion y retira la cortina.
+# El cierre lo hace el script y no un Qt.quit() desde QML: si la senal de
+# fin de animacion no llega, el proceso se queda vivo tapando el escritorio.
+retirar() {
+    fijar opening
+    sleep 0.85
+    pkill -f "qs -c reloadcover" 2>/dev/null || true
+}
+
+abrir_y_salir() {
+    retirar
+    exit "${1:-0}"
+}
+# Pase lo que pase a partir de aquí, la cortina se abre.
+trap retirar EXIT INT TERM
+
+# Una sola cortina a la vez.
+pkill -f "qs -c reloadcover" 2>/dev/null || true
+
+fijar closing
+setsid qs -c reloadcover </dev/null >/dev/null 2>&1 &
+
+# Lo que tarda el diafragma en cerrarse (520 ms de animación).
+sleep 0.75
+fijar hold
+
+caelestia shell -k >/dev/null 2>&1 || true
+sleep 0.4
+setsid caelestia shell -d </dev/null >/dev/null 2>&1 &
+
+# Esperar a que el panel esté dibujando de verdad, no sólo a que el proceso
+# exista: arrancar y cargar la configuración son cosas distintas, y abrir
+# antes de tiempo enseña justo lo que la cortina venía a tapar.
+for _ in $(seq 1 60); do
+    sleep 0.25
+    if qs -c caelestia ipc call drawers list </dev/null >/dev/null 2>&1; then
+        sleep 0.35   # un respiro para el primer fotograma
+        abrir_y_salir 0
+    fi
+done
+
+# No respondió en 15 s: se abre igual y que se vea lo que haya.
+notify-send "Caelestia" "El panel tardó demasiado en arrancar." 2>/dev/null || true
+abrir_y_salir 1
