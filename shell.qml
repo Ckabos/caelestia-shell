@@ -52,6 +52,10 @@ ShellRoot {
 
     // Daemons
     Shortcuts {}
+
+    // Pone los bordes de Hyprland a juego con el esquema, que con el
+    // esquema dinámico cambia al cambiar el fondo de pantalla.
+    HyprTheme {}
     BatteryMonitor {}
     GameMode {}
     IdleInhibit {}

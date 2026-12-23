@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Pone los bordes de Hyprland a juego con el esquema de color del panel.
+
+Caelestia deriva su paleta del fondo de pantalla cuando el esquema es
+`dynamic`, y la deja en scheme.json. Hyprland no se entera, así que sus bordes
+se quedaban con los colores de un tema viejo. Esto traduce lo uno a lo otro.
+
+Se escribe conf/theme.lua y no conf/theme.conf: hyprland.lua hace
+require("conf.theme") y en Lua eso carga el .lua, de modo que el .conf no lo
+lee nadie.
+"""
+
+import json
+import os
+import subprocess
+import sys
+
+ESQUEMA = os.path.expanduser("~/.local/state/caelestia/scheme.json")
+DESTINO = os.path.expanduser("~/.config/hypr/conf/theme.lua")
+
+
+def rgba(hexa, alpha="ff"):
+    return f'"rgba({hexa.upper()}{alpha})"'
+
+
+def main():
+    try:
+        with open(ESQUEMA, encoding="utf-8") as f:
+            c = json.load(f)["colours"]
+    except Exception as e:
+        print(f"caelestia-hypr-theme: no se pudo leer el esquema: {e}", file=sys.stderr)
+        return 1
+
+    primary = c.get("primary", "a4c9ff")
+    tertiary = c.get("tertiary", "d9bde3")
+    fondo = c.get("surfaceContainer", c.get("background", "1e1e2e"))
+    texto = c.get("onSurface", "e5e1e9")
+
+    # El degradado cierra el círculo repitiendo el primer color al final: si
+    # acabara en otro tono, al completar la vuelta saltaría y se vería un tirón.
+    grad = ", ".join([rgba(primary), rgba(tertiary), rgba(primary)])
+    activo = f"{{ colors = {{ {grad} }}, angle = 45 }}"
+    inactivo = rgba(fondo)
+
+    contenido = f"""-- =============================================================================
+-- TEMA DE HYPRLAND — generado por caelestia-hypr-theme
+--
+-- No editar a mano: se reescribe cada vez que cambia el esquema de color, que
+-- con el esquema `dynamic` pasa al cambiar el fondo de pantalla.
+-- =============================================================================
+
+hl.config({{
+    general = {{
+        col = {{
+            active_border = {activo},
+            inactive_border = {inactivo},
+        }},
+    }},
+    group = {{
+        col = {{
+            border_active = {activo},
+            border_inactive = {inactivo},
+            border_locked_active = {activo},
+            border_locked_inactive = {inactivo},
+        }},
+        groupbar = {{
+            col = {{
+                active = {rgba(primary)},
+                inactive = {rgba(fondo, "80")},
+                locked_active = {rgba(primary)},
+                locked_inactive = {rgba(fondo, "80")},
+            }},
+            text_color = {rgba(texto)},
+        }},
+    }},
+}})
+"""
+
+    with open(DESTINO, "w", encoding="utf-8") as f:
+        f.write(contenido)
+
+    subprocess.run(["hyprctl", "reload"], capture_output=True, check=False)
+    print(f"bordes: {primary} -> {tertiary}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
