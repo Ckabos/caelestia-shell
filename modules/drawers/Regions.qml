@@ -32,9 +32,14 @@ Region {
     // la zona que acepta clics tiene que encoger por abajo y no por el lado:
     // con la regla anterior se quedaba recogiendo pulsaciones donde ya no hay
     // panel mientras se cierra.
+    //
+    // Y se descuenta la barra inferior: el panel se apoya encima de ella, no en
+    // el fondo de la ventana. Sin restarla, la región quedaba desplazada hacia
+    // abajo y la franja superior del panel no recogía clics; ahí cualquier
+    // control se volvía un clic "fuera" y cerraba el lanzador en vez de pulsar.
     R {
         panel: root.panels.launcher
-        y: root.win.height - height
+        y: root.win.height - root.bottomBar.clampedHeight - height
         height: panel.height * (1 - root.panels.launcher.offsetScale) + root.borderThickness
     }
 
