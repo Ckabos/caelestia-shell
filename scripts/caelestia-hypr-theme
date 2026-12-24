@@ -39,16 +39,24 @@ def mezclar(hexa, otro, prop):
     return a_hex(tuple(x + (y - x) * prop for x, y in zip(a, b)))
 
 
-def realzar(hexa, luz=0.82, sat_min=0.75):
-    """Sube el color a un tono vivo, para el nucleo del cometa.
+def realzar(hexa, fondo):
+    """Lleva el color a un tono vivo, para el nucleo del cometa.
 
-    Los tonos de Material 3 son claros pero desaturados, asi que subir solo la
-    luminosidad los deja blanquecinos y sin identidad. Se fuerza tambien un
-    minimo de saturacion para que la luz conserve el color del tema.
+    La luminosidad se elige CONTRA el fondo, no fija: con un fondo de pantalla
+    claro el esquema pasa a modo claro, el marco apagado queda casi blanco y
+    una luz clara encima no se distingue. Entonces la luz tiene que ser oscura.
+
+    La saturacion se fuerza a un minimo porque los tonos de Material 3 son
+    claros pero desaturados, y subir solo la luminosidad los deja blanquecinos
+    y sin identidad. Pero no se toca si el color ya es practicamente gris: en
+    un esquema neutro, saturar no realza nada, le inventa un color (el tono por
+    defecto es el rojo, asi que un primary gris salia rosa).
     """
-    r, g, b = a_rgb(hexa)
-    h, l, s = colorsys.rgb_to_hls(r, g, b)
-    return a_hex(colorsys.hls_to_rgb(h, luz, max(s, sat_min)))
+    h, l, s = colorsys.rgb_to_hls(*a_rgb(hexa))
+    _, fondo_l, _ = colorsys.rgb_to_hls(*a_rgb(fondo))
+    luz = 0.26 if fondo_l > 0.5 else 0.82
+    sat = s if s < 0.08 else max(s, 0.75)
+    return a_hex(colorsys.hls_to_rgb(h, luz, sat))
 
 
 def main():
@@ -77,7 +85,7 @@ def main():
     # se difumina la luz hasta parecer otra vez un degradado cualquiera.
     apagado = mezclar(primary, fondo, 0.78)
     medio = mezclar(primary, fondo, 0.40)
-    nucleo = realzar(primary)
+    nucleo = realzar(primary, fondo)
 
     paradas = [apagado, apagado, apagado, medio, nucleo, medio, apagado, apagado, apagado]
     grad = ", ".join(rgba(x) for x in paradas)
