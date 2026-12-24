@@ -10,6 +10,7 @@ require("conf.theme") y en Lua eso carga el .lua, de modo que el .conf no lo
 lee nadie.
 """
 
+import colorsys
 import json
 import os
 import subprocess
@@ -21,6 +22,33 @@ DESTINO = os.path.expanduser("~/.config/hypr/conf/theme.lua")
 
 def rgba(hexa, alpha="ff"):
     return f'"rgba({hexa.upper()}{alpha})"'
+
+
+def a_rgb(hexa):
+    h = hexa.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def a_hex(rgb):
+    return "".join(f"{max(0, min(255, round(v * 255))):02x}" for v in rgb)
+
+
+def mezclar(hexa, otro, prop):
+    """Interpola entre dos colores. prop=0 devuelve el primero, prop=1 el otro."""
+    a, b = a_rgb(hexa), a_rgb(otro)
+    return a_hex(tuple(x + (y - x) * prop for x, y in zip(a, b)))
+
+
+def realzar(hexa, luz=0.82, sat_min=0.75):
+    """Sube el color a un tono vivo, para el nucleo del cometa.
+
+    Los tonos de Material 3 son claros pero desaturados, asi que subir solo la
+    luminosidad los deja blanquecinos y sin identidad. Se fuerza tambien un
+    minimo de saturacion para que la luz conserve el color del tema.
+    """
+    r, g, b = a_rgb(hexa)
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    return a_hex(colorsys.hls_to_rgb(h, luz, max(s, sat_min)))
 
 
 def main():
@@ -36,9 +64,23 @@ def main():
     fondo = c.get("surfaceContainer", c.get("background", "1e1e2e"))
     texto = c.get("onSurface", "e5e1e9")
 
+    # Degradado "cometa": un nucleo de luz concentrado sobre un marco apagado
+    # del mismo tono. Antes eran dos paradas (primary y tertiary) y no se veia
+    # girar: en Material 3 esos dos tonos son casi el mismo color, los dos
+    # claros y desaturados, asi que el degradado quedaba plano.
+    #
     # El degradado cierra el círculo repitiendo el primer color al final: si
     # acabara en otro tono, al completar la vuelta saltaría y se vería un tirón.
-    grad = ", ".join([rgba(primary), rgba(tertiary), rgba(primary)])
+    #
+    # Nueve paradas para que el nucleo salga estrecho: Hyprland las reparte por
+    # igual, asi que cuantas menos haya, mas ancha es la rampa de subida y mas
+    # se difumina la luz hasta parecer otra vez un degradado cualquiera.
+    apagado = mezclar(primary, fondo, 0.78)
+    medio = mezclar(primary, fondo, 0.40)
+    nucleo = realzar(primary)
+
+    paradas = [apagado, apagado, apagado, medio, nucleo, medio, apagado, apagado, apagado]
+    grad = ", ".join(rgba(x) for x in paradas)
     activo = f"{{ colors = {{ {grad} }}, angle = 45 }}"
     inactivo = rgba(fondo)
 
@@ -80,7 +122,7 @@ hl.config({{
         f.write(contenido)
 
     subprocess.run(["hyprctl", "reload"], capture_output=True, check=False)
-    print(f"bordes: {primary} -> {tertiary}")
+    print(f"bordes: cometa {apagado} -> {nucleo}")
     return 0
 
 
