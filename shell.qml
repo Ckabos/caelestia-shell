@@ -56,6 +56,9 @@ ShellRoot {
     // Pone los bordes de Hyprland a juego con el esquema, que con el
     // esquema dinámico cambia al cambiar el fondo de pantalla.
     HyprTheme {}
+
+    // Rota el fondo si la rotacion automatica esta activada.
+    WallpaperRotate {}
     BatteryMonitor {}
     GameMode {}
     IdleInhibit {}

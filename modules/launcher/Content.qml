@@ -24,7 +24,10 @@ Item {
     readonly property int rounding: Tokens.rounding.extraLarge
 
     implicitWidth: listWrapper.width + padding * 2
+    // En modo fondos se reserva la franja del interruptor: sin sumarla, queda
+    // fuera del panel y el recorte se lo come.
     implicitHeight: search.height + listWrapper.height + padding + search.anchors.bottomMargin
+        + (wallpaperMode ? autoToggle.implicitHeight + padding : 0)
 
     Item {
         id: listWrapper
@@ -46,6 +49,69 @@ Item {
             search: search
             padding: root.padding
             rounding: root.rounding
+        }
+    }
+
+    // Interruptor de la rotación automática. Sólo en el modo fondos: en la
+    // lista de aplicaciones no pinta nada.
+    //
+    // Va sobre el carrusel y no junto a la búsqueda para no tocar el layout,
+    // que ya se ajusta solo al alto de las miniaturas.
+    StyledRect {
+        id: autoToggle
+
+        visible: root.wallpaperMode
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: root.padding
+        anchors.rightMargin: root.padding
+
+        implicitWidth: autoRow.implicitWidth + Tokens.padding.large * 2
+        implicitHeight: autoRow.implicitHeight + Tokens.padding.small * 2
+        radius: Tokens.rounding.full
+
+        color: WallpaperAuto.enabled ? Colours.palette.m3primaryContainer : Colours.palette.m3surfaceContainerHigh
+
+        Behavior on color {
+            CAnim {}
+        }
+
+        Row {
+            id: autoRow
+
+            anchors.centerIn: parent
+            spacing: Tokens.spacing.small
+
+            MaterialIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                text: WallpaperAuto.enabled ? "autorenew" : "pause"
+                color: WallpaperAuto.enabled ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurfaceVariant
+            }
+
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: WallpaperAuto.enabled ? `Automático · ${WallpaperAuto.intervalMinutes} min` : "Manual"
+                color: WallpaperAuto.enabled ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurfaceVariant
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+            // Rueda y clic derecho ajustan el intervalo sin salir del panel.
+            onClicked: event => {
+                if (event.button === Qt.RightButton)
+                    WallpaperAuto.setInterval(WallpaperAuto.intervalMinutes >= 240 ? 15 : WallpaperAuto.intervalMinutes * 2);
+                else
+                    WallpaperAuto.toggle();
+            }
+
+            onWheel: event => {
+                const paso = event.angleDelta.y > 0 ? 15 : -15;
+                WallpaperAuto.setInterval(WallpaperAuto.intervalMinutes + paso);
+            }
         }
     }
 

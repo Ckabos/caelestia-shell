@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Pone la terminal a juego con el esquema de color del panel.
+
+El esquema de Caelestia trae los 16 colores ANSI (term0..term15) además de la
+paleta de la interfaz, así que no hace falta pywal: se traducen a un archivo
+que kitty incluye.
+
+Se reescribe ~/.cache/wal/colors-kitty.conf porque es el que kitty ya incluía
+desde la época de pywal. Mantener esa ruta evita tocar kitty.conf y que una
+reinstalación de pywal pise la configuración.
+
+Las terminales abiertas se recargan con SIGUSR1, que kitty usa para releer su
+configuración sin perder las sesiones.
+"""
+
+import json
+import os
+import signal
+import subprocess
+import sys
+
+ESQUEMA = os.path.expanduser("~/.local/state/caelestia/scheme.json")
+DESTINO = os.path.expanduser("~/.cache/wal/colors-kitty.conf")
+
+
+def main():
+    try:
+        with open(ESQUEMA, encoding="utf-8") as f:
+            c = json.load(f)["colours"]
+    except Exception as e:
+        print(f"caelestia-term-colours: no se pudo leer el esquema: {e}", file=sys.stderr)
+        return 1
+
+    def col(nombre, defecto):
+        v = c.get(nombre, defecto)
+        return f"#{v.lstrip('#')}"
+
+    lineas = [
+        "# Generado por caelestia-term-colours — no editar a mano.",
+        "# Se reescribe cada vez que cambia el esquema, que con el esquema",
+        "# `dynamic` pasa al cambiar el fondo de pantalla.",
+        "",
+        f"foreground {col('onSurface', 'e5e1e9')}",
+        f"background {col('surface', '1e1e2e')}",
+        f"selection_foreground {col('onPrimary', '1e1e2e')}",
+        f"selection_background {col('primary', 'a4c9ff')}",
+        f"cursor {col('primary', 'a4c9ff')}",
+        f"cursor_text_color {col('onPrimary', '1e1e2e')}",
+        f"url_color {col('tertiary', 'd9bde3')}",
+        "",
+        f"active_border_color {col('primary', 'a4c9ff')}",
+        f"inactive_border_color {col('outlineVariant', '48464f')}",
+        f"active_tab_background {col('primary', 'a4c9ff')}",
+        f"active_tab_foreground {col('onPrimary', '1e1e2e')}",
+        f"inactive_tab_background {col('surfaceContainer', '26262c')}",
+        f"inactive_tab_foreground {col('onSurfaceVariant', 'c9c5d0')}",
+        f"tab_bar_background {col('surfaceContainerLow', '1a1a20')}",
+        "",
+    ]
+
+    # Los 16 ANSI tal cual los da el esquema.
+    for i in range(16):
+        lineas.append(f"color{i} {col(f'term{i}', '888888')}")
+
+    os.makedirs(os.path.dirname(DESTINO), exist_ok=True)
+    with open(DESTINO, "w", encoding="utf-8") as f:
+        f.write("\n".join(lineas) + "\n")
+
+    # Recargar las kitty abiertas sin cerrarlas.
+    recargadas = 0
+    try:
+        salida = subprocess.run(["pgrep", "-x", "kitty"], capture_output=True, text=True, check=False)
+        for pid in salida.stdout.split():
+            try:
+                os.kill(int(pid), signal.SIGUSR1)
+                recargadas += 1
+            except (ProcessLookupError, PermissionError, ValueError):
+                pass
+    except Exception:
+        pass
+
+    print(f"terminal: fondo {col('surface', '')} · {recargadas} kitty recargadas")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

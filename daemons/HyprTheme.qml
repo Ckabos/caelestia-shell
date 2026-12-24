@@ -4,11 +4,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Mantiene los bordes de Hyprland a juego con el esquema de color.
+// Pone el resto del escritorio a juego con el esquema de color.
 //
 // Con el esquema `dynamic`, Caelestia deriva su paleta del fondo de pantalla,
-// pero Hyprland no se entera y sus bordes se quedaban con los de un tema
-// viejo. Esto vigila el esquema y regenera conf/theme.lua cuando cambia.
+// pero sólo se repinta a sí mismo: Hyprland seguía con los bordes de un tema
+// viejo y la terminal con los colores de pywal. Esto vigila el esquema y
+// regenera ambos cuando cambia.
 Scope {
     id: root
 
@@ -19,13 +20,22 @@ Scope {
         id: rebote
 
         interval: 400
-        onTriggered: proc.running = true
+        onTriggered: bordes.running = true
     }
 
     Process {
-        id: proc
+        id: bordes
 
         command: [`${Quickshell.env("HOME")}/.local/bin/caelestia-hypr-theme`]
+        onExited: terminal.running = true
+    }
+
+    // Encadenado y no en paralelo: los dos leen el mismo archivo y lanzarlos a
+    // la vez no gana nada.
+    Process {
+        id: terminal
+
+        command: [`${Quickshell.env("HOME")}/.local/bin/caelestia-term-colours`]
     }
 
     FileView {
