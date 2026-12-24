@@ -10,9 +10,7 @@ require("conf.theme") y en Lua eso carga el .lua, de modo que el .conf no lo
 lee nadie.
 """
 
-import colorsys
 import json
-import math
 import os
 import subprocess
 import sys
@@ -20,73 +18,20 @@ import sys
 ESQUEMA = os.path.expanduser("~/.local/state/caelestia/scheme.json")
 DESTINO = os.path.expanduser("~/.config/hypr/conf/theme.lua")
 
+# El cometa va en blanco y negro a proposito, no sigue al fondo de pantalla.
+# NEGRO no es 000000: un negro absoluto se confunde con la sombra del borde y
+# con los huecos entre ventanas, y entonces el marco apagado deja de leerse
+# como marco. 060606 se sigue viendo negro pero tiene cuerpo.
+NEGRO = "060606"
+MEDIO = "4f4f4f"
+NUCLEO = "ffffff"
+# El borde inactivo tambien, para que una ventana sin foco no sea la unica
+# cosa de la pantalla que cambia de color con el fondo.
+INACTIVO = "0d0d0d"
+
 
 def rgba(hexa, alpha="ff"):
     return f'"rgba({hexa.upper()}{alpha})"'
-
-
-def a_rgb(hexa):
-    h = hexa.lstrip("#")
-    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
-
-
-def a_hex(rgb):
-    return "".join(f"{max(0, min(255, round(v * 255))):02x}" for v in rgb)
-
-
-def mezclar(hexa, otro, prop):
-    """Interpola entre dos colores. prop=0 devuelve el primero, prop=1 el otro."""
-    a, b = a_rgb(hexa), a_rgb(otro)
-    return a_hex(tuple(x + (y - x) * prop for x, y in zip(a, b)))
-
-
-def matiz_dominante(c):
-    """Tono representativo del esquema, o None si de verdad es gris.
-
-    No vale con mirar primary: con fondos de pantalla poco coloridos Caelestia
-    elige la variante `neutral` y tanto primary como secondary salen gris puro,
-    asi que el cometa se quedaba sin tono que enseniar. El color si esta en el
-    esquema, repartido por los ANSI, que ahi si derivan del fondo.
-
-    La media de angulos se hace por vectores y no por numeros: los matices son
-    circulares y promediar 350 con 10 da 180 (el color opuesto) en vez de 0.
-    Cada uno pesa lo que su saturacion, para que un tono casi gris no arrastre
-    la media.
-    """
-    x = y = 0.0
-    for clave in ["primary", "secondary", "tertiary"] + [f"term{i}" for i in range(1, 15)]:
-        valor = c.get(clave)
-        if not valor:
-            continue
-        h, l, s = colorsys.rgb_to_hls(*a_rgb(valor))
-        if s < 0.10 or not 0.08 < l < 0.95:
-            continue
-        ang = h * 2 * math.pi
-        x += math.cos(ang) * s
-        y += math.sin(ang) * s
-    if abs(x) < 1e-6 and abs(y) < 1e-6:
-        return None
-    return (math.atan2(y, x) / (2 * math.pi)) % 1.0
-
-
-def realzar(hexa, fondo):
-    """Lleva el color a un tono vivo, para el nucleo del cometa.
-
-    La luminosidad se elige CONTRA el fondo, no fija: con un fondo de pantalla
-    claro el esquema pasa a modo claro, el marco apagado queda casi blanco y
-    una luz clara encima no se distingue. Entonces la luz tiene que ser oscura.
-
-    La saturacion se fuerza a un minimo porque los tonos de Material 3 son
-    claros pero desaturados, y subir solo la luminosidad los deja blanquecinos
-    y sin identidad. Pero no se toca si el color ya es practicamente gris: en
-    un esquema neutro, saturar no realza nada, le inventa un color (el tono por
-    defecto es el rojo, asi que un primary gris salia rosa).
-    """
-    h, l, s = colorsys.rgb_to_hls(*a_rgb(hexa))
-    _, fondo_l, _ = colorsys.rgb_to_hls(*a_rgb(fondo))
-    luz = 0.26 if fondo_l > 0.5 else 0.82
-    sat = s if s < 0.08 else max(s, 0.75)
-    return a_hex(colorsys.hls_to_rgb(h, luz, sat))
 
 
 def main():
@@ -98,14 +43,16 @@ def main():
         return 1
 
     primary = c.get("primary", "a4c9ff")
-    tertiary = c.get("tertiary", "d9bde3")
     fondo = c.get("surfaceContainer", c.get("background", "1e1e2e"))
     texto = c.get("onSurface", "e5e1e9")
 
-    # Degradado "cometa": un nucleo de luz concentrado sobre un marco apagado
-    # del mismo tono. Antes eran dos paradas (primary y tertiary) y no se veia
-    # girar: en Material 3 esos dos tonos son casi el mismo color, los dos
-    # claros y desaturados, asi que el degradado quedaba plano.
+    # Degradado "cometa": un nucleo de luz concentrado sobre un marco negro.
+    #
+    # El borde NO sigue al fondo de pantalla, a diferencia de la terminal y los
+    # paneles. Lo hizo y no funcionaba: el marco se lleva casi toda la
+    # superficie, asi que el borde entero acababa tenido del color del fondo en
+    # vez de leerse negro, y con paletas poco saturadas no habia tono que
+    # enseniar de todos modos.
     #
     # El degradado cierra el círculo repitiendo el primer color al final: si
     # acabara en otro tono, al completar la vuelta saltaría y se vería un tirón.
@@ -113,31 +60,12 @@ def main():
     # Nueve paradas para que el nucleo salga estrecho: Hyprland las reparte por
     # igual, asi que cuantas menos haya, mas ancha es la rampa de subida y mas
     # se difumina la luz hasta parecer otra vez un degradado cualquiera.
-    # El tono sale del esquema entero, no solo de primary, que con fondos poco
-    # coloridos viene gris. Y la saturacion se impone: aqui ya no se inventa un
-    # color porque el matiz es real, medido sobre los colores del esquema.
-    tono = matiz_dominante(c)
-    _, fondo_l, _ = colorsys.rgb_to_hls(*a_rgb(fondo))
-    claro = fondo_l > 0.5
-
-    if tono is None:
-        # Fondo de pantalla sin color de verdad (blanco y negro): se respeta.
-        apagado = mezclar(primary, fondo, 0.78)
-        medio = mezclar(primary, fondo, 0.40)
-        nucleo = realzar(primary, fondo)
-    else:
-        def tinte(luz, sat):
-            return a_hex(colorsys.hls_to_rgb(tono, luz, sat))
-
-        if claro:
-            apagado, medio, nucleo = tinte(0.72, 0.30), tinte(0.52, 0.55), tinte(0.26, 0.85)
-        else:
-            apagado, medio, nucleo = tinte(0.22, 0.35), tinte(0.48, 0.60), tinte(0.74, 0.85)
+    apagado, medio, nucleo = NEGRO, MEDIO, NUCLEO
 
     paradas = [apagado, apagado, apagado, medio, nucleo, medio, apagado, apagado, apagado]
     grad = ", ".join(rgba(x) for x in paradas)
     activo = f"{{ colors = {{ {grad} }}, angle = 45 }}"
-    inactivo = rgba(fondo)
+    inactivo = rgba(INACTIVO)
 
     contenido = f"""-- =============================================================================
 -- TEMA DE HYPRLAND — generado por caelestia-hypr-theme

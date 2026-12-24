@@ -123,12 +123,12 @@ que el daemon `HyprTheme` vigila ese archivo y encadena dos generadores:
 - **`caelestia-hypr-theme`** escribe `~/.config/hypr/conf/theme.lua` y recarga
   Hyprland. El borde de las ventanas activas es un degradado de nueve paradas
   con un núcleo de luz concentrado — un cometa — que `borderangle` hace girar
-  cada tres segundos. El tono no sale de `primary`: con fondos poco coloridos
-  Caelestia elige la variante `neutral` y `primary` viene gris puro, así que se
-  promedian los matices de todo el esquema, por vectores, pesando cada uno por
-  su saturación. Si el fondo es de verdad en blanco y negro, el borde queda
-  gris. La luminosidad del núcleo se elige contra el fondo: oscura si el
-  esquema es claro, clara si es oscuro.
+  cada tres segundos. Va en blanco y negro, `060606` con el núcleo en blanco
+  puro: 20,3 a 1 de contraste. **Es lo único del entorno que no sigue al fondo
+  de pantalla**, y es deliberado: el marco se lleva casi toda la superficie del
+  borde, así que teñirlo dejaba el borde entero del color del fondo en vez de
+  leerse negro. El negro no es absoluto porque un `000000` se confunde con la
+  sombra del borde y con los huecos entre ventanas.
 - **`caelestia-term-colours`** escribe `~/.cache/wal/colors-kitty.conf`, la ruta
   que kitty ya incluía desde la época de pywal, y recarga las terminales
   abiertas con SIGUSR1.
