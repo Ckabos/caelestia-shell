@@ -11,8 +11,18 @@ reinstalación de pywal pise la configuración.
 
 Las terminales abiertas se recargan con SIGUSR1, que kitty usa para releer su
 configuración sin perder las sesiones.
+
+LA TERMINAL SE MANTIENE SIEMPRE OSCURA. Un fondo de pantalla claro pasa el
+esquema a modo claro, y volcar esos colores tal cual dejaba la terminal gris
+clara con el texto encima también claro: los enlaces, las rutas y el texto
+tenue se volvían ilegibles. Del esquema se toma el matiz, no la luminosidad.
+
+Y ningún color se escribe sin comprobar antes que contrasta con el fondo. El
+esquema no está pensado para esto: sus ANSI se eligen para la interfaz del
+panel, donde casi nunca van sobre el fondo de la terminal.
 """
 
+import colorsys
 import json
 import os
 import signal
@@ -22,45 +32,186 @@ import sys
 ESQUEMA = os.path.expanduser("~/.local/state/caelestia/scheme.json")
 DESTINO = os.path.expanduser("~/.cache/wal/colors-kitty.conf")
 
+# Luminosidad fija del fondo. El matiz lo pone el fondo de pantalla, pero el
+# nivel no: así la terminal nunca se aclara por mucho que lo haga el esquema.
+FONDO_LUZ = 0.075
+FONDO_SAT_MAX = 0.35
+
+# La terminal es translucida, asi que el fondo real no es el que se escribe
+# sino su mezcla con el fondo de pantalla. Con un fondo claro detras esa mezcla
+# sube tanto que NINGUN color llega al contraste minimo, ni el blanco puro: el
+# mejor ratio posible con opacidad 0.5 sobre blanco es 3.95 contra los 4.5 que
+# hacen falta. Asi que la opacidad sube lo justo para que la mezcla vuelva a
+# ser oscura, y solo cuando hace falta; con fondos oscuros se queda en OPACIDAD_MIN.
+OPACIDAD_MIN = 0.5
+OPACIDAD_MAX = 0.92
+MEZCLA_LUZ_MAX = 0.06
+
+# Contraste WCAG mínimo. 4.5 es el umbral de "texto normal legible".
+# term0 es el negro ANSI: se usa de tenue a propósito, forzarlo a 4.5 lo
+# convertiría en un gris medio y dejaría de cumplir su papel. 2.2 lo mantiene
+# apagado pero ya legible, que es justo lo que no pasaba.
+CONTRASTE = 4.5
+CONTRASTE_TENUE = 2.2
+
+
+def a_rgb(hexa):
+    h = hexa.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def a_hex(rgb):
+    return "#" + "".join(f"{max(0, min(255, round(v * 255))):02x}" for v in rgb)
+
+
+def luminancia(rgb):
+    """Luminancia relativa segun WCAG."""
+    def canal(v):
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (canal(v) for v in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contraste(rgb_a, rgb_b):
+    la, lb = luminancia(rgb_a), luminancia(rgb_b)
+    if la < lb:
+        la, lb = lb, la
+    return (la + 0.05) / (lb + 0.05)
+
+
+def legible(hexa, fondo_rgb, objetivo=CONTRASTE):
+    """Aclara el color hasta que se lea sobre el fondo, conservando su tono.
+
+    Solo sube la luminosidad: el fondo es oscuro por construccion, asi que
+    oscurecer nunca acerca al objetivo. Si ni el blanco llega, devuelve blanco.
+    """
+    rgb = a_rgb(hexa)
+    if contraste(rgb, fondo_rgb) >= objetivo:
+        return a_hex(rgb)
+
+    h, l, s = colorsys.rgb_to_hls(*rgb)
+    bajo, alto = l, 1.0
+    for _ in range(20):
+        medio = (bajo + alto) / 2
+        if contraste(colorsys.hls_to_rgb(h, medio, s), fondo_rgb) >= objetivo:
+            alto = medio
+        else:
+            bajo = medio
+    return a_hex(colorsys.hls_to_rgb(h, alto, s))
+
+
+def invertir(hexa):
+    """Da la vuelta a la luminosidad conservando tono y saturacion.
+
+    Los ANSI de un esquema claro vienen en escala invertida: el blanco
+    brillante es oscuro porque su sitio es un fondo claro, y el negro es
+    claro. Volcarlos a una terminal oscura sin darles la vuelta deja el
+    blanco mas apagado que el texto normal y el negro mas vivo, o sea la
+    jerarquia del reves y todo aplastado en el mismo gris medio.
+    """
+    h, l, s = colorsys.rgb_to_hls(*a_rgb(hexa))
+    return a_hex(colorsys.hls_to_rgb(h, 1.0 - l, s))
+
+
+def opacidad_necesaria(fondo_rgb, detras_rgb):
+    """Opacidad minima para que la mezcla con lo de detras siga siendo oscura."""
+    for paso in range(int(OPACIDAD_MIN * 100), int(OPACIDAD_MAX * 100) + 1, 2):
+        op = paso / 100
+        mezcla = tuple(op * f + (1 - op) * d for f, d in zip(fondo_rgb, detras_rgb))
+        if luminancia(mezcla) <= MEZCLA_LUZ_MAX:
+            return op, mezcla
+    op = OPACIDAD_MAX
+    return op, tuple(op * f + (1 - op) * d for f, d in zip(fondo_rgb, detras_rgb))
+
+
+def sobre(fondo_rgb):
+    """Blanco o negro, el que mejor se lea sobre el color dado."""
+    return "#000000" if luminancia(fondo_rgb) > 0.4 else "#ffffff"
+
 
 def main():
     try:
         with open(ESQUEMA, encoding="utf-8") as f:
-            c = json.load(f)["colours"]
+            datos = json.load(f)
+            c = datos["colours"]
     except Exception as e:
         print(f"caelestia-term-colours: no se pudo leer el esquema: {e}", file=sys.stderr)
         return 1
 
-    def col(nombre, defecto):
+    claro = datos.get("mode") == "light"
+
+    def crudo(nombre, defecto):
         v = c.get(nombre, defecto)
-        return f"#{v.lstrip('#')}"
+        return invertir(v) if claro else v
+
+    # El fondo conserva el matiz del esquema y descarta su luminosidad. La
+    # saturacion se acota: un matiz muy saturado de fondo cansa a pantalla
+    # completa y empuja a todo lo demas hacia el mismo tono.
+    h, _, s = colorsys.rgb_to_hls(*a_rgb(c.get("surface", "1e1e2e")))
+    fondo_rgb = colorsys.hls_to_rgb(h, FONDO_LUZ, min(s, FONDO_SAT_MAX))
+    fondo = a_hex(fondo_rgb)
+
+    # El contraste se mide contra la mezcla, no contra el color escrito: es lo
+    # que el ojo ve de verdad a traves de la transparencia.
+    detras = a_rgb(c.get("surface", "1e1e2e"))
+    opacidad, efectivo = opacidad_necesaria(fondo_rgb, detras)
+
+    def ok(nombre, defecto, objetivo=CONTRASTE):
+        return legible(crudo(nombre, defecto), efectivo, objetivo)
+
+    primary = ok("primary", "a4c9ff")
+    tertiary = ok("tertiary", "d9bde3")
+    # Las pestanas si van sobre su propio fondo, derivado del de la terminal.
+    panel = a_hex(colorsys.hls_to_rgb(h, FONDO_LUZ * 1.9, min(s, FONDO_SAT_MAX)))
+    panel_bajo = a_hex(colorsys.hls_to_rgb(h, FONDO_LUZ * 1.4, min(s, FONDO_SAT_MAX)))
 
     lineas = [
         "# Generado por caelestia-term-colours — no editar a mano.",
         "# Se reescribe cada vez que cambia el esquema, que con el esquema",
         "# `dynamic` pasa al cambiar el fondo de pantalla.",
+        "#",
+        "# La terminal se mantiene oscura aunque el esquema pase a claro, y",
+        "# todo color se corrige para que contraste con el fondo.",
         "",
-        f"foreground {col('onSurface', 'e5e1e9')}",
-        f"background {col('surface', '1e1e2e')}",
-        f"selection_foreground {col('onPrimary', '1e1e2e')}",
-        f"selection_background {col('primary', 'a4c9ff')}",
-        f"cursor {col('primary', 'a4c9ff')}",
-        f"cursor_text_color {col('onPrimary', '1e1e2e')}",
-        f"url_color {col('tertiary', 'd9bde3')}",
+        f"foreground {ok('onSurface', 'e5e1e9', 7.0)}",
+        f"background {fondo}",
+        f"background_opacity {opacidad:.2f}",
+        f"selection_foreground {sobre(a_rgb(primary))}",
+        f"selection_background {primary}",
+        f"cursor {primary}",
+        f"cursor_text_color {sobre(a_rgb(primary))}",
+        f"url_color {tertiary}",
         "",
-        f"active_border_color {col('primary', 'a4c9ff')}",
-        f"inactive_border_color {col('outlineVariant', '48464f')}",
-        f"active_tab_background {col('primary', 'a4c9ff')}",
-        f"active_tab_foreground {col('onPrimary', '1e1e2e')}",
-        f"inactive_tab_background {col('surfaceContainer', '26262c')}",
-        f"inactive_tab_foreground {col('onSurfaceVariant', 'c9c5d0')}",
-        f"tab_bar_background {col('surfaceContainerLow', '1a1a20')}",
+        f"active_border_color {primary}",
+        f"inactive_border_color {ok('outlineVariant', '48464f', 1.6)}",
+        f"active_tab_background {primary}",
+        f"active_tab_foreground {sobre(a_rgb(primary))}",
+        f"inactive_tab_background {panel}",
+        f"inactive_tab_foreground {ok('onSurfaceVariant', 'c9c5d0')}",
+        f"tab_bar_background {panel_bajo}",
         "",
     ]
 
-    # Los 16 ANSI tal cual los da el esquema.
+    ansi = []
     for i in range(16):
-        lineas.append(f"color{i} {col(f'term{i}', '888888')}")
+        objetivo = CONTRASTE_TENUE if i == 0 else CONTRASTE
+        ansi.append(ok(f"term{i}", "888888", objetivo))
+
+    # La escala acromatica (negro, gris, blanco y sus brillantes) se fija en una
+    # rampa en vez de salir del esquema. Invertida venia desordenada: el gris
+    # oscuro acababa mas brillante que el blanco, y como muchas aplicaciones de
+    # terminal pintan con el su texto atenuado, lo tenue resaltaba mas que lo
+    # normal. Estos cuatro no aportan identidad de color, asi que no se pierde
+    # nada por imponerles un orden; el caracter lo ponen los seis cromaticos.
+    # El nivel de partida solo fija el orden; quien decide el valor final es el
+    # contraste exigido, para no depender de numeros puestos a ojo que fallan
+    # en cuanto cambia la luminosidad del fondo.
+    for indice, nivel, objetivo in ((0, 0.26, CONTRASTE_TENUE), (8, 0.42, CONTRASTE),
+                                    (7, 0.72, CONTRASTE), (15, 0.88, CONTRASTE)):
+        gris = a_hex(colorsys.hls_to_rgb(h, nivel, min(s, 0.06)))
+        ansi[indice] = legible(gris, efectivo, objetivo)
+
+    lineas.extend(f"color{i} {v}" for i, v in enumerate(ansi))
 
     os.makedirs(os.path.dirname(DESTINO), exist_ok=True)
     with open(DESTINO, "w", encoding="utf-8") as f:
@@ -79,7 +230,8 @@ def main():
     except Exception:
         pass
 
-    print(f"terminal: fondo {col('surface', '')} · {recargadas} kitty recargadas")
+    modo = datos.get("mode", "?")
+    print(f"terminal: fondo {fondo} opacidad {opacidad:.2f} (esquema {modo}) · {recargadas} kitty recargadas")
     return 0
 
 
