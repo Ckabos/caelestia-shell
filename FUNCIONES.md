@@ -114,10 +114,49 @@ para poder volver a bajarlo de upstream sin rehacer parches: `ryoku-cmd-grim`,
 **La búsqueda por imagen sube la captura a un alojamiento externo** (0x0.st)
 porque Lens no acepta archivos locales. No usarla con material de cliente.
 
+## El color sigue al fondo de pantalla
+
+Con el esquema `dynamic`, Caelestia deriva su paleta del fondo y la deja en
+`~/.local/state/caelestia/scheme.json`. El resto del entorno no se enteraba, así
+que el daemon `HyprTheme` vigila ese archivo y encadena dos generadores:
+
+- **`caelestia-hypr-theme`** escribe `~/.config/hypr/conf/theme.lua` y recarga
+  Hyprland. El borde de las ventanas activas es un degradado de nueve paradas
+  con un núcleo de luz concentrado — un cometa — que `borderangle` hace girar
+  cada tres segundos. El tono no sale de `primary`: con fondos poco coloridos
+  Caelestia elige la variante `neutral` y `primary` viene gris puro, así que se
+  promedian los matices de todo el esquema, por vectores, pesando cada uno por
+  su saturación. Si el fondo es de verdad en blanco y negro, el borde queda
+  gris. La luminosidad del núcleo se elige contra el fondo: oscura si el
+  esquema es claro, clara si es oscuro.
+- **`caelestia-term-colours`** escribe `~/.cache/wal/colors-kitty.conf`, la ruta
+  que kitty ya incluía desde la época de pywal, y recarga las terminales
+  abiertas con SIGUSR1.
+
+**La terminal se mantiene siempre oscura**, aunque el fondo de pantalla pase el
+esquema a modo claro: se le toma el matiz, no la luminosidad. Sus ANSI se
+invierten antes de usarlos, porque en un esquema claro vienen en escala
+invertida; la escala acromática se impone en rampa, porque el esquema la da
+desordenada y las aplicaciones que usan `color8` para texto atenuado lo
+resaltaban más que el normal; y el contraste se mide contra la mezcla con el
+fondo de pantalla, no contra el color escrito, porque la ventana es
+translúcida. Con opacidad 0.5 sobre un fondo claro ningún color alcanza el
+mínimo legible, ni el blanco puro, así que `background_opacity` la fija el
+generador y sube sólo cuando hace falta.
+
+La rotación automática del fondo se enciende desde la píldora del panel de
+`Mod+W`: clic para alternar, clic derecho para doblar el intervalo, rueda para
+ajustarlo de quince en quince minutos. El estado vive en
+`~/.local/state/caelestia/wallpaper-auto.json` y el temporizador en el daemon
+`WallpaperRotate`, no en el singleton `WallpaperAuto`: los singletons de QML
+sólo se instancian cuando algo los referencia, así que allí el temporizador no
+llegaba a arrancar hasta abrir el lanzador.
+
 ## Servicios
 
 `Cliphist`, `RevShells`, `Pentest`, `Agents`, `Reminders`, `Tailscale`,
-`WorldClock`, `Dropbox`, `Keybinds`, `SongRec`, `LauncherPrefill`.
+`WorldClock`, `Dropbox`, `Keybinds`, `SongRec`, `LauncherPrefill`,
+`WallpaperAuto`.
 
 `LauncherPrefill` es el puente para abrir el lanzador con una búsqueda ya
 escrita; es lo que permite que `Mod+W` vaya directo al selector de fondos, que
@@ -132,7 +171,8 @@ Se instalan en `~/.local/bin` con `setup.sh`:
 `caelestia-network-password`, `caelestia-network-qr`,
 `caelestia-network-speedtest`, `caelestia-network-status`, `caelestia-pin`,
 `caelestia-reminder`, `caelestia-ryoshot`, `caelestia-songrec`,
-`caelestia-worldclock`, más los cinco puentes `ryoku-*` de ryoshot.
+`caelestia-worldclock`, `caelestia-hypr-theme`, `caelestia-term-colours`,
+`caelestia-reload`, más los cinco puentes `ryoku-*` de ryoshot.
 
 En `scripts/` hay además herramientas que no se instalan: `trs.fish` y
 `trs-check.py` para las traducciones, y `qml-lint-conventions.py`.

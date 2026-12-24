@@ -12,6 +12,7 @@ lee nadie.
 
 import colorsys
 import json
+import math
 import os
 import subprocess
 import sys
@@ -37,6 +38,35 @@ def mezclar(hexa, otro, prop):
     """Interpola entre dos colores. prop=0 devuelve el primero, prop=1 el otro."""
     a, b = a_rgb(hexa), a_rgb(otro)
     return a_hex(tuple(x + (y - x) * prop for x, y in zip(a, b)))
+
+
+def matiz_dominante(c):
+    """Tono representativo del esquema, o None si de verdad es gris.
+
+    No vale con mirar primary: con fondos de pantalla poco coloridos Caelestia
+    elige la variante `neutral` y tanto primary como secondary salen gris puro,
+    asi que el cometa se quedaba sin tono que enseniar. El color si esta en el
+    esquema, repartido por los ANSI, que ahi si derivan del fondo.
+
+    La media de angulos se hace por vectores y no por numeros: los matices son
+    circulares y promediar 350 con 10 da 180 (el color opuesto) en vez de 0.
+    Cada uno pesa lo que su saturacion, para que un tono casi gris no arrastre
+    la media.
+    """
+    x = y = 0.0
+    for clave in ["primary", "secondary", "tertiary"] + [f"term{i}" for i in range(1, 15)]:
+        valor = c.get(clave)
+        if not valor:
+            continue
+        h, l, s = colorsys.rgb_to_hls(*a_rgb(valor))
+        if s < 0.10 or not 0.08 < l < 0.95:
+            continue
+        ang = h * 2 * math.pi
+        x += math.cos(ang) * s
+        y += math.sin(ang) * s
+    if abs(x) < 1e-6 and abs(y) < 1e-6:
+        return None
+    return (math.atan2(y, x) / (2 * math.pi)) % 1.0
 
 
 def realzar(hexa, fondo):
@@ -83,9 +113,26 @@ def main():
     # Nueve paradas para que el nucleo salga estrecho: Hyprland las reparte por
     # igual, asi que cuantas menos haya, mas ancha es la rampa de subida y mas
     # se difumina la luz hasta parecer otra vez un degradado cualquiera.
-    apagado = mezclar(primary, fondo, 0.78)
-    medio = mezclar(primary, fondo, 0.40)
-    nucleo = realzar(primary, fondo)
+    # El tono sale del esquema entero, no solo de primary, que con fondos poco
+    # coloridos viene gris. Y la saturacion se impone: aqui ya no se inventa un
+    # color porque el matiz es real, medido sobre los colores del esquema.
+    tono = matiz_dominante(c)
+    _, fondo_l, _ = colorsys.rgb_to_hls(*a_rgb(fondo))
+    claro = fondo_l > 0.5
+
+    if tono is None:
+        # Fondo de pantalla sin color de verdad (blanco y negro): se respeta.
+        apagado = mezclar(primary, fondo, 0.78)
+        medio = mezclar(primary, fondo, 0.40)
+        nucleo = realzar(primary, fondo)
+    else:
+        def tinte(luz, sat):
+            return a_hex(colorsys.hls_to_rgb(tono, luz, sat))
+
+        if claro:
+            apagado, medio, nucleo = tinte(0.72, 0.30), tinte(0.52, 0.55), tinte(0.26, 0.85)
+        else:
+            apagado, medio, nucleo = tinte(0.22, 0.35), tinte(0.48, 0.60), tinte(0.74, 0.85)
 
     paradas = [apagado, apagado, apagado, medio, nucleo, medio, apagado, apagado, apagado]
     grad = ", ".join(rgba(x) for x in paradas)
