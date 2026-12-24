@@ -43,7 +43,7 @@ FONDO_SAT_MAX = 0.35
 # mejor ratio posible con opacidad 0.5 sobre blanco es 3.95 contra los 4.5 que
 # hacen falta. Asi que la opacidad sube lo justo para que la mezcla vuelva a
 # ser oscura, y solo cuando hace falta; con fondos oscuros se queda en OPACIDAD_MIN.
-OPACIDAD_MIN = 0.5
+OPACIDAD_MIN = 0.38
 OPACIDAD_MAX = 0.92
 MEZCLA_LUZ_MAX = 0.06
 
